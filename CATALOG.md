@@ -5,9 +5,9 @@
 ## 总览
 
 - 论文记录：205
-- 已审阅译文：196
+- 已审阅译文：199
 - 译文草稿：0
-- 仅有原文：3
+- 仅有原文：0
 - 已跳过：6
 - 原文不可用：0
 
@@ -36,7 +36,7 @@
 | --- | --- | ---: | ---: | --- | --- | --- |
 | [A Relational Model of Data for Large Shared Data Banks](papers/foundations/a-relational-model-of-data-for-large-shared-data-banks/translation.md) | 数据库总览、关系模型 | 1970 | 5.0 | translated | [原文](papers/foundations/a-relational-model-of-data-for-large-shared-data-banks/source.pdf) | [官方链接](<https://research.ibm.com/publications/a-relational-model-of-data-for-large-shared-data-banks>) |
 | [Architecture of a Database System](papers/foundations/architecture-of-a-database-system/source.pdf) | 数据库总览 | 2007 | 4.0 | skipped | [原文](papers/foundations/architecture-of-a-database-system/source.pdf) | [官方链接](<https://dsf.berkeley.edu/papers/fntdb07-architecture.pdf>) |
-| [What Goes Around Comes Around... And Around...](papers/foundations/what-goes-around-comes-around-and-around/source.pdf) | 数据库总览 | 2024 | — | source_only | [原文](papers/foundations/what-goes-around-comes-around-and-around/source.pdf) | [官方链接](<https://db.cs.cmu.edu/papers/2024/whatgoesaround-sigmodrec2024.pdf>) |
+| [What Goes Around Comes Around... And Around...](papers/foundations/what-goes-around-comes-around-and-around/translation.md) | 数据库总览 | 2024 | 3.5 | translated | [原文](papers/foundations/what-goes-around-comes-around-and-around/source.pdf) | [官方链接](<https://db.cs.cmu.edu/papers/2024/whatgoesaround-sigmodrec2024.pdf>) |
 
 ### 算法与实现基础 (`implementation-foundations`，7 篇)
 
@@ -206,7 +206,7 @@
 | [ARIES: A Transaction Recovery Method Supporting Fine-Granularity Locking and Partial Rollbacks Using Write-Ahead Logging](papers/transactions/aries-transaction-recovery-method/source.pdf) | 事务处理 | 1992 | 5.0 | skipped | [原文](papers/transactions/aries-transaction-recovery-method/source.pdf) | [官方链接](<https://research.ibm.com/publications/aries-a-transaction-recovery-method-supporting-fine-granularity-locking-and-partial-rollbacks-using-write-ahead-logging>) |
 | [Calvin: Fast Distributed Transactions for Partitioned Database Systems](papers/transactions/calvin-fast-distributed-transactions-partitioned-database-systems/translation.md) | 事务处理、并发控制 | 2012 | 4.5 | translated | [原文](papers/transactions/calvin-fast-distributed-transactions-partitioned-database-systems/source.pdf) | [官方链接](<https://doi.org/10.1145/2213836.2213838>) |
 | [Fast Serializable Multi-Version Concurrency Control for Main-Memory Database Systems](papers/transactions/fast-serializable-mvcc-main-memory-databases/translation.md) | 事务处理、并发控制 | 2015 | 4.5 | translated | [原文](papers/transactions/fast-serializable-mvcc-main-memory-databases/source.pdf) | [官方链接](<https://db.in.tum.de/~muehlbau/papers/mvcc.pdf>) |
-| [Generalized Isolation Level Definitions](papers/transactions/generalized-isolation-level-definitions/source.pdf) | 事务处理、并发控制 | 2000 | — | source_only | [原文](papers/transactions/generalized-isolation-level-definitions/source.pdf) | [官方链接](<https://www.cs.cmu.edu/~15721-f24/papers/Generalized_Isolation_Levels_Definitions.pdf>) |
+| [Generalized Isolation Level Definitions](papers/transactions/generalized-isolation-level-definitions/translation.md) | 事务处理、并发控制 | 2000 | 5.0 | translated | [原文](papers/transactions/generalized-isolation-level-definitions/source.pdf) | [官方链接](<https://www.cs.cmu.edu/~15721-f24/papers/Generalized_Isolation_Levels_Definitions.pdf>) |
 | [Granularity of Locks and Degrees of Consistency in a Shared Data Base](papers/transactions/granularity-locks-degrees-consistency-shared-database/translation.md) | 事务处理、并发控制 | 1976 | 5.0 | translated | [原文](papers/transactions/granularity-locks-degrees-consistency-shared-database/source.pdf) | [官方链接](<https://www.seas.upenn.edu/~zives/05s/cis650/papers/granularity-locks.pdf>) |
 | [On Optimistic Methods for Concurrency Control](papers/transactions/optimistic-methods-concurrency-control/translation.md) | 事务处理、并发控制 | 1981 | 5.0 | translated | [原文](papers/transactions/optimistic-methods-concurrency-control/source.pdf) | [官方链接](<https://doi.org/10.1145/319566.319567>) |
 | [Sagas](papers/transactions/sagas/translation.md) | 事务处理 | 1987 | 5.0 | translated | [原文](papers/transactions/sagas/source.pdf) | [官方链接](<https://sigmodrecord.org/1987/12/09/sagas/>) |
@@ -241,7 +241,7 @@
 | --- | --- | ---: | ---: | --- | --- | --- |
 | [Apache Flink™: Stream and Batch Processing in a Single Engine](papers/streaming/apache-flink-stream-and-batch-processing-in-a-single-engine/translation.md) | 流处理 | 2015 | 4.5 | translated | [原文](papers/streaming/apache-flink-stream-and-batch-processing-in-a-single-engine/source.pdf) | [官方链接](<http://sites.computer.org/debull/A15dec/p28.pdf>) |
 | [Aurora: A New Model and Architecture for Data Stream Management](papers/streaming/aurora-new-model-architecture-data-stream-management/translation.md) | 流处理 | 2003 | 4.5 | translated | [原文](papers/streaming/aurora-new-model-architecture-data-stream-management/source.pdf) | [官方链接](<https://cs.brown.edu/research/aurora/publications.html>) |
-| [DBSP: Automatic Incremental View Maintenance for Rich Query Languages](papers/streaming/dbsp-automatic-incremental-view-maintenance/source.pdf) | 查询执行、流处理 | 2023 | — | source_only | [原文](papers/streaming/dbsp-automatic-incremental-view-maintenance/source.pdf) | [官方链接](<https://www.vldb.org/pvldb/vol16/p1601-budiu.pdf>) |
+| [DBSP: Automatic Incremental View Maintenance for Rich Query Languages](papers/streaming/dbsp-automatic-incremental-view-maintenance/translation.md) | 查询执行、流处理 | 2023 | 4.0 | translated | [原文](papers/streaming/dbsp-automatic-incremental-view-maintenance/source.pdf) | [官方链接](<https://www.vldb.org/pvldb/vol16/p1601-budiu.pdf>) |
 | [DBToaster: Higher-order Delta Processing for Dynamic, Frequently Fresh Views](papers/streaming/dbtoaster-higher-order-delta-processing/translation.md) | 流处理 | 2012 | 4.0 | translated | [原文](papers/streaming/dbtoaster-higher-order-delta-processing/source.pdf) | [官方链接](<https://doi.org/10.14778/2336664.2336670>) |
 | [MillWheel: Fault-Tolerant Stream Processing at Internet Scale](papers/streaming/millwheel-fault-tolerant-stream-processing-internet-scale/translation.md) | 流处理 | 2013 | 4.5 | translated | [原文](papers/streaming/millwheel-fault-tolerant-stream-processing-internet-scale/source.pdf) | [官方链接](<https://doi.org/10.14778/2536222.2536229>) |
 | [Naiad: A Timely Dataflow System](papers/streaming/naiad-timely-dataflow-system/translation.md) | 流处理 | 2013 | 4.5 | translated | [原文](papers/streaming/naiad-timely-dataflow-system/source.pdf) | [官方链接](<https://www.microsoft.com/en-us/research/publication/naiad-a-timely-dataflow-system-2/>) |
