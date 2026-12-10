@@ -4,8 +4,8 @@
 
 ## 总览
 
-- 论文记录：202
-- 已审阅译文：196
+- 论文记录：205
+- 已审阅译文：199
 - 译文草稿：0
 - 仅有原文：0
 - 已跳过：6
@@ -15,27 +15,28 @@
 
 | 一级领域 | 数量 |
 | --- | ---: |
-| 基础与综述 (`foundations`) | 2 |
+| 基础与综述 (`foundations`) | 3 |
 | 算法与实现基础 (`implementation-foundations`) | 7 |
 | 系统架构 (`system-architecture`) | 29 |
 | 查询处理 (`query-processing`) | 77 |
 | 存储 (`storage`) | 27 |
-| 事务与并发控制 (`transactions`) | 10 |
+| 事务与并发控制 (`transactions`) | 11 |
 | 分布式数据库 (`distributed-databases`) | 9 |
 | 数据集成 (`data-integration`) | 2 |
-| 流处理 (`streaming`) | 8 |
+| 流处理 (`streaming`) | 9 |
 | 可靠性与测试 (`reliability-and-testing`) | 8 |
 | 专用数据库 (`specialized-databases`) | 12 |
 | AI 与数据系统 (`ai-and-data`) | 11 |
 
 ## 按领域浏览
 
-### 基础与综述 (`foundations`，2 篇)
+### 基础与综述 (`foundations`，3 篇)
 
 | 论文 | 主题 | 年份 | 评分 | 阅读状态 | 原文 | 官方链接 |
 | --- | --- | ---: | ---: | --- | --- | --- |
 | [A Relational Model of Data for Large Shared Data Banks](papers/foundations/a-relational-model-of-data-for-large-shared-data-banks/translation.md) | 数据库总览、关系模型 | 1970 | 5.0 | translated | [原文](papers/foundations/a-relational-model-of-data-for-large-shared-data-banks/source.pdf) | [官方链接](<https://research.ibm.com/publications/a-relational-model-of-data-for-large-shared-data-banks>) |
 | [Architecture of a Database System](papers/foundations/architecture-of-a-database-system/source.pdf) | 数据库总览 | 2007 | 4.0 | skipped | [原文](papers/foundations/architecture-of-a-database-system/source.pdf) | [官方链接](<https://dsf.berkeley.edu/papers/fntdb07-architecture.pdf>) |
+| [What Goes Around Comes Around... And Around...](papers/foundations/what-goes-around-comes-around-and-around/translation.md) | 数据库总览 | 2024 | 3.5 | translated | [原文](papers/foundations/what-goes-around-comes-around-and-around/source.pdf) | [官方链接](<https://db.cs.cmu.edu/papers/2024/whatgoesaround-sigmodrec2024.pdf>) |
 
 ### 算法与实现基础 (`implementation-foundations`，7 篇)
 
@@ -197,7 +198,7 @@
 | [WiscKey: Separating Keys from Values in SSD-conscious Storage](papers/storage/wisckey-ssd-conscious-storage/translation.md) | 存储引擎 | 2016 | 4.0 | translated | [原文](papers/storage/wisckey-ssd-conscious-storage/source.pdf) | [官方链接](<https://www.usenix.org/conference/fast16/technical-sessions/presentation/lu>) |
 | [X-Engine: An Optimized Storage Engine for Large-scale E-commerce Transaction Processing](papers/storage/x-engine-an-optimized-storage-engine-for-large-scale-e-commerce-transaction-processing/translation.md) | 存储引擎、事务处理 | 2019 | 3.5 | translated | [原文](papers/storage/x-engine-an-optimized-storage-engine-for-large-scale-e-commerce-transaction-processing/source.pdf) | [官方链接](<https://www.cs.utah.edu/~lifeifei/papers/sigmod-xengine.pdf>) |
 
-### 事务与并发控制 (`transactions`，10 篇)
+### 事务与并发控制 (`transactions`，11 篇)
 
 | 论文 | 主题 | 年份 | 评分 | 阅读状态 | 原文 | 官方链接 |
 | --- | --- | ---: | ---: | --- | --- | --- |
@@ -205,6 +206,7 @@
 | [ARIES: A Transaction Recovery Method Supporting Fine-Granularity Locking and Partial Rollbacks Using Write-Ahead Logging](papers/transactions/aries-transaction-recovery-method/source.pdf) | 事务处理 | 1992 | 5.0 | skipped | [原文](papers/transactions/aries-transaction-recovery-method/source.pdf) | [官方链接](<https://research.ibm.com/publications/aries-a-transaction-recovery-method-supporting-fine-granularity-locking-and-partial-rollbacks-using-write-ahead-logging>) |
 | [Calvin: Fast Distributed Transactions for Partitioned Database Systems](papers/transactions/calvin-fast-distributed-transactions-partitioned-database-systems/translation.md) | 事务处理、并发控制 | 2012 | 4.5 | translated | [原文](papers/transactions/calvin-fast-distributed-transactions-partitioned-database-systems/source.pdf) | [官方链接](<https://doi.org/10.1145/2213836.2213838>) |
 | [Fast Serializable Multi-Version Concurrency Control for Main-Memory Database Systems](papers/transactions/fast-serializable-mvcc-main-memory-databases/translation.md) | 事务处理、并发控制 | 2015 | 4.5 | translated | [原文](papers/transactions/fast-serializable-mvcc-main-memory-databases/source.pdf) | [官方链接](<https://db.in.tum.de/~muehlbau/papers/mvcc.pdf>) |
+| [Generalized Isolation Level Definitions](papers/transactions/generalized-isolation-level-definitions/translation.md) | 事务处理、并发控制 | 2000 | 5.0 | translated | [原文](papers/transactions/generalized-isolation-level-definitions/source.pdf) | [官方链接](<https://www.cs.cmu.edu/~15721-f24/papers/Generalized_Isolation_Levels_Definitions.pdf>) |
 | [Granularity of Locks and Degrees of Consistency in a Shared Data Base](papers/transactions/granularity-locks-degrees-consistency-shared-database/translation.md) | 事务处理、并发控制 | 1976 | 5.0 | translated | [原文](papers/transactions/granularity-locks-degrees-consistency-shared-database/source.pdf) | [官方链接](<https://www.seas.upenn.edu/~zives/05s/cis650/papers/granularity-locks.pdf>) |
 | [On Optimistic Methods for Concurrency Control](papers/transactions/optimistic-methods-concurrency-control/translation.md) | 事务处理、并发控制 | 1981 | 5.0 | translated | [原文](papers/transactions/optimistic-methods-concurrency-control/source.pdf) | [官方链接](<https://doi.org/10.1145/319566.319567>) |
 | [Sagas](papers/transactions/sagas/translation.md) | 事务处理 | 1987 | 5.0 | translated | [原文](papers/transactions/sagas/source.pdf) | [官方链接](<https://sigmodrecord.org/1987/12/09/sagas/>) |
@@ -233,12 +235,13 @@
 | [Instant Loading for Main Memory Databases](papers/data-integration/instant-loading-main-memory-databases/translation.md) | 数据导入 | 2013 | 3.5 | translated | [原文](papers/data-integration/instant-loading-main-memory-databases/source.pdf) | [官方链接](<https://www.vldb.org/pvldb/vol6/p1702-muehlbauer.pdf>) |
 | [Speculative Distributed CSV Data Parsing for Big Data Analytics](papers/data-integration/speculative-distributed-csv-data-parsing-big-data-analytics/translation.md) | 数据导入 | 2019 | 3.5 | translated | [原文](papers/data-integration/speculative-distributed-csv-data-parsing-big-data-analytics/source.pdf) | [官方链接](<https://www.microsoft.com/en-us/research/publication/speculative-distributed-csv-data-parsing-for-big-data-analytics/>) |
 
-### 流处理 (`streaming`，8 篇)
+### 流处理 (`streaming`，9 篇)
 
 | 论文 | 主题 | 年份 | 评分 | 阅读状态 | 原文 | 官方链接 |
 | --- | --- | ---: | ---: | --- | --- | --- |
 | [Apache Flink™: Stream and Batch Processing in a Single Engine](papers/streaming/apache-flink-stream-and-batch-processing-in-a-single-engine/translation.md) | 流处理 | 2015 | 4.5 | translated | [原文](papers/streaming/apache-flink-stream-and-batch-processing-in-a-single-engine/source.pdf) | [官方链接](<http://sites.computer.org/debull/A15dec/p28.pdf>) |
 | [Aurora: A New Model and Architecture for Data Stream Management](papers/streaming/aurora-new-model-architecture-data-stream-management/translation.md) | 流处理 | 2003 | 4.5 | translated | [原文](papers/streaming/aurora-new-model-architecture-data-stream-management/source.pdf) | [官方链接](<https://cs.brown.edu/research/aurora/publications.html>) |
+| [DBSP: Automatic Incremental View Maintenance for Rich Query Languages](papers/streaming/dbsp-automatic-incremental-view-maintenance/translation.md) | 查询执行、流处理 | 2023 | 4.0 | translated | [原文](papers/streaming/dbsp-automatic-incremental-view-maintenance/source.pdf) | [官方链接](<https://www.vldb.org/pvldb/vol16/p1601-budiu.pdf>) |
 | [DBToaster: Higher-order Delta Processing for Dynamic, Frequently Fresh Views](papers/streaming/dbtoaster-higher-order-delta-processing/translation.md) | 流处理 | 2012 | 4.0 | translated | [原文](papers/streaming/dbtoaster-higher-order-delta-processing/source.pdf) | [官方链接](<https://doi.org/10.14778/2336664.2336670>) |
 | [MillWheel: Fault-Tolerant Stream Processing at Internet Scale](papers/streaming/millwheel-fault-tolerant-stream-processing-internet-scale/translation.md) | 流处理 | 2013 | 4.5 | translated | [原文](papers/streaming/millwheel-fault-tolerant-stream-processing-internet-scale/source.pdf) | [官方链接](<https://doi.org/10.14778/2536222.2536229>) |
 | [Naiad: A Timely Dataflow System](papers/streaming/naiad-timely-dataflow-system/translation.md) | 流处理 | 2013 | 4.5 | translated | [原文](papers/streaming/naiad-timely-dataflow-system/source.pdf) | [官方链接](<https://www.microsoft.com/en-us/research/publication/naiad-a-timely-dataflow-system-2/>) |
@@ -296,5 +299,5 @@
 
 | 字段 | 已确认 | 待补证据 |
 | --- | ---: | ---: |
-| 作者 | 202 | 0 |
-| 发表年份 | 202 | 0 |
+| 作者 | 205 | 0 |
+| 发表年份 | 205 | 0 |

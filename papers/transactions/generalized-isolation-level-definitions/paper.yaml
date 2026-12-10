@@ -1,0 +1,19 @@
+title: Generalized Isolation Level Definitions
+title_zh: 广义隔离级别定义
+authors:
+  - Atul Adya
+  - Barbara Liskov
+  - Patrick O'Neil
+year: 2000
+source_url: https://www.cs.cmu.edu/~15721-f24/papers/Generalized_Isolation_Levels_Definitions.pdf
+topics:
+  - transaction-processing
+  - concurrency-control
+reading_status: translated
+rating:
+  score: 5.0
+  influence_breadth: 5
+  technical_value: 5
+  practical_diffusion: 4
+  durability: 5
+  reader_payoff: 5
