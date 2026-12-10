@@ -1,0 +1,14 @@
+title: 'DBSP: Automatic Incremental View Maintenance for Rich Query Languages'
+title_zh: DBSP：面向丰富查询语言的自动增量视图维护
+authors:
+  - Mihai Budiu
+  - Tej Chajed
+  - Frank McSherry
+  - Leonid Ryzhyk
+  - Val Tannen
+year: 2023
+source_url: https://www.vldb.org/pvldb/vol16/p1601-budiu.pdf
+topics:
+  - query-execution
+  - stream-processing
+reading_status: source_only

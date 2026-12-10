@@ -1,0 +1,10 @@
+title: What Goes Around Comes Around... And Around...
+title_zh: 周而复始……再复始……
+authors:
+  - Michael Stonebraker
+  - Andrew Pavlo
+year: 2024
+source_url: https://db.cs.cmu.edu/papers/2024/whatgoesaround-sigmodrec2024.pdf
+topics:
+  - database-overview
+reading_status: source_only
