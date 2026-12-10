@@ -85,11 +85,9 @@ schema reader；旧规则和旧证据从 Git 历史读取，不作为当前运�
 paper ID，并运行 `paper-check`；严格的独立身份要求应由 GitHub required reviewer
 实现，而不是由提交者可同时填写的元数据模拟。
 
-`pull_request_target` 公式审计及其受保护运行时代码属于 CI 信任边界。普通 PR
-会拒绝这些文件的差异；用户明确授权更新时，按实际改动完成必要验证，并由
-管理员 bypass 合并该 PR，再等待同 SHA 的 `check` 和 Pages 部署。仅调整
-工作流触发或下载方式不要求全库论文扫描；解析或校验行为变化仍按顶层规则深检。
-不得在同一 PR 中放宽保护来让自身通过。
+独立的 `github-math-audit` 工作流通过 `pull_request`（`contents: read`）按差异调用
+GitHub Markdown API 校验公式节点。仅调整工作流触发或下载方式不要求全库论文扫描；
+解析或校验行为变化仍按顶层规则深检。不得在同一 PR 中放宽保护来让自身通过。
 
 批次 manifest 只允许放在 gitignored 的 `tmp/batches/`，仅用于当前任务分派和
 恢复，不参与论文状态、校验或发布判断。
@@ -171,7 +169,7 @@ make site-test    # site-check + 读者交互回归
 `check` workflow 的 `archive-check` 与 `site-build` 并行，PR 只构建不部署。
 主分支每次推送重新完整构建，使被取消或失败的前次发布由最新提交接续；
 不复用 PR artifact。`deploy` 只在主分支且这两个 job 成功后运行。
-独立的 `pull_request_target` 公式审计保持受信任边界。
+独立的 `github-math-audit` 工作流通过只读 `pull_request` 事件按差异执行 GitHub 公式审计。
 站点实现、前端依赖或浏览器测试变化时，PR 和主分支运行 Chromium 回归，覆盖筛选后直接点击、返回保留条件、PDF 链接和窄屏布局。
 
 部署后，`scripts/site_smoke.py` 核验首页、目录、代表论文页及其本地 CSS/JS

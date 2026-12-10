@@ -90,13 +90,12 @@ make math-audit-katex KATEX_MODULE='/path/to/katex'
 Markdown 解析。
 
 GitHub 的链接化和 Markdown 规则会随上下文组合，无法靠静态规则穷举。
-PR 路径由受保护的 `github-math-audit` 按差异执行一次 API 审计，本地和
-合并后不重复调用。更新受保护的解析实现并获准管理员合并时，改由维护者在
-合并前用候选实现完成一次相应 API 审计。无 PR 的本地交付或直接推送 `main` 时，在交付前对最终
+PR 路径由 `github-math-audit`（普通 `pull_request` 触发，`contents: read`）按差异执行一次 API 审计，本地和
+合并后不重复调用。无 PR 的本地交付或直接推送 `main` 时，在交付前对最终
 变更译文运行限定 `FILES` 的审计。公式解析、审计实现或全库公式迁移实际改变
 解析行为时升级为全库审计；仅调整触发时机、下载方式或流程文案不因此扫描全库。
 
-普通 `pull_request` 检查不接收 API token。带只读 token 的外部审计由默认分支上的受信任脚本运行；PR worktree 只作为 Markdown 数据读取，禁止执行其中的脚本、依赖或配置，并拒绝符号链接和非普通输入。该审计只信任仓库既定的 `$`/`$$` 边界提取，不信任 PR 自己修改的 TeX allowlist；PR 内的新静态规则仍由无 token 的普通 CI 验证。
+该审计以 `AUDIT_UNTRUSTED_DATA=1`（`--unchecked-input`）方式运行，只使用内联固定版本的最小依赖，不安装 PR 变更的额外开发依赖，并拒绝符号链接和非普通输入；PR 内的新静态规则仍由 `check` CI 验证。
 
 GitHub Markdown API 审计证明 GitHub 为每个公式创建节点且未改写载荷；它不执行网页端最终渲染。因此 profile 或全库迁移完成后，先推送固定候选 commit，再逐篇打开 `blob/<40-character-sha>/.../translation.md` 的真实 GitHub 文件页。检查必须覆盖全部变更译文和每个被修改的公式，确认公式主体保持横向或原有多行结构、编号可见且与原文及正文引用一致，并且没有渲染错误、纵向堆叠、截断或异常溢出；完成报告记录候选 SHA、逐篇 URL、公式编号和结果。任何失败项都必须回到 `draft`，完成修复和复审后再标记为 `translated`，不得带着失败项合并或推送到 `main`。KaTeX 失败不能单独成为改写数学语义的理由。
 
