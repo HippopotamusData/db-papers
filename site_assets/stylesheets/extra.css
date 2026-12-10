@@ -864,6 +864,10 @@ mjx-mtd[extra] {
 }
 
 @media (min-width: 60em) {
+  .md-sidebar--secondary .md-sidebar__scrollwrap {
+    margin-inline-end: 1rem;
+  }
+
   /* Keep centered content clear of adjacent sidebar scrollbars. */
   .md-content {
     padding-inline: 1.2rem;

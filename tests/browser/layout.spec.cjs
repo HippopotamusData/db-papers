@@ -73,3 +73,18 @@ for (const width of [390, 834, 1440]) {
     }
   }
 }
+
+test('desktop table of contents scrolls clear of the page scrollbar', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.goto('papers/foundations/what-goes-around-comes-around-and-around/#22');
+  const toc = page.locator('.md-sidebar--secondary .md-sidebar__scrollwrap');
+  await expect.poll(() => toc.evaluate(el => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0);
+  const gap = await toc.evaluate(el => document.documentElement.clientWidth - el.getBoundingClientRect().right);
+  expect(gap).toBeGreaterThanOrEqual(12);
+  const pageTop = await page.evaluate(() => window.scrollY);
+  await toc.hover();
+  await toc.evaluate(el => { el.scrollTop = 0; });
+  await page.mouse.wheel(0, 120);
+  await expect.poll(() => toc.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.scrollY)).toBe(pageTop);
+});
