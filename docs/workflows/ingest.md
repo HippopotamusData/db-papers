@@ -11,7 +11,6 @@
 - `source_url` 是一个权威原文入口，`topics` 来自受控词表。
 - 成功取得且验证 PDF 时保存为 `source.pdf`，状态改为 `source_only`。
 - 未取得 PDF 时不创建占位文件，保持 `reading_status: unavailable`。
-- `make check` 通过且目录已重新生成。
 - 若当前策略跳过该论文，在 `config/policy.yaml` 的对应 paper ID 下记录 `skip_reason`；不要把原因塞进 `paper.yaml`。
 
 可先用脚手架创建最小记录：
@@ -47,7 +46,7 @@ make source-check \
 
 两项都通过后，才把候选安装为同目录的 `source.pdf`，再次执行
 `make source-check PAPER_ID=<paper-id>`，并按 metadata workflow 将状态从
-`unavailable` 改为 `source_only`。随后运行 `make catalog` 和 `make check`。
+`unavailable` 改为 `source_only`。目录和仓库检查按[交付时机](../../AGENTS.md#commands)执行。
 完成报告必须列出 paper ID、最终 `source_url`、`source-check` 结果和任何
 人工消歧；这样“取得 PDF”“PDF 可读”“PDF 确为目标论文”和状态迁移形成
 一个闭环。

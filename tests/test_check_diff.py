@@ -27,14 +27,21 @@ class DiffCheckTests(unittest.TestCase):
         )
         return root
 
-    def run_check(self, root: Path) -> subprocess.CompletedProcess[str]:
+    def run_check(self, root: Path, *files: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
-            ["bash", str(CHECK_DIFF)],
+            ["bash", str(CHECK_DIFF), *files],
             cwd=root,
             text=True,
             capture_output=True,
             check=False,
         )
+
+    def test_single_file_ignores_other_drafts(self) -> None:
+        root = self.make_repo()
+        (root / "other.md").write_text("bad  \n", encoding="utf-8")
+        self.assertEqual(self.run_check(root, "tracked.txt").returncode, 0)
+        self.assertIn("trailing whitespace", self.run_check(root, "tracked.txt", "other.md").stderr)
+        self.assertNotEqual(self.run_check(root, "missing.md").returncode, 0)
 
     def test_untracked_file_whitespace_is_checked(self) -> None:
         root = self.make_repo()

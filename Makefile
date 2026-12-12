@@ -7,7 +7,7 @@ TEST_VERBOSE ?= 0
 .DEFAULT_GOAL := help
 
 .PHONY: help python-compile paper-new source-check \
-	catalog normalize-headers \
+	paper-preflight catalog normalize-headers \
 	fix-math math-check math-check-files math-audit-github math-audit-github-changed \
 	math-audit-github-worktree math-audit-katex validate deep-validate paper-check \
 	batch-start batch-check batch-state batch-close-check diff-check \
@@ -21,6 +21,7 @@ help:
 		'  make diff-check                    whitespace and untracked-translation gate' \
 		'  make validate                      fast metadata and translation-structure checks' \
 		'  make deep-validate                 full PDF, resource, and coverage audit' \
+		'  make paper-preflight PAPER_ID=<id> pre-review checks for one translation' \
 		'  make paper-check PAPER_ID=<id>     deep gate for one paper' \
 		'  make source-check PAPER_ID=<id>    source identity and readability gate' \
 		'  make catalog                       regenerate CATALOG.md' \
@@ -91,7 +92,10 @@ math-check:
 	find papers -mindepth 3 -maxdepth 3 -name translation.md -exec $(PYTHON) scripts/verify_math_rendering.py --mathjax-module "$(MATHJAX_MODULE)" {} +
 	find papers -mindepth 3 -maxdepth 3 -name translation.md -exec $(PYTHON) scripts/fix_portable_math.py check {} +
 
-math-check-files:
+paper-preflight: override FILES = $(wildcard papers/*/$(PAPER_ID)/translation.md)
+paper-preflight: paper-check
+
+math-check-files paper-preflight:
 	@test -n "$(FILES)" || { echo "ERROR: FILES is required for scoped math validation" >&2; exit 1; }
 	@for file in $(FILES); do \
 		case "$$file" in papers/*/*/translation.md) ;; \
@@ -99,6 +103,7 @@ math-check-files:
 		esac; \
 		test -f "$$file" || { echo "ERROR: translation not found: $$file" >&2; exit 1; }; \
 	done
+	$(if $(filter paper-preflight,$@),bash scripts/check_diff.sh $(FILES))
 	$(PYTHON) scripts/verify_math_rendering.py --mathjax-module "$(MATHJAX_MODULE)" $(FILES)
 	$(PYTHON) scripts/fix_portable_math.py check $(FILES)
 
@@ -143,7 +148,7 @@ deep-validate:
 
 paper-check:
 	@test -n "$(PAPER_ID)" || { echo "ERROR: PAPER_ID is required" >&2; exit 1; }
-	env -u PAPER_ID -u SKIP_METADATA_VALIDATION DEEP_VALIDATION=1 PYTHON=$(PYTHON) bash scripts/validate_translations.sh --paper-id "$(PAPER_ID)"
+	env -u PAPER_ID -u SKIP_METADATA_VALIDATION DEEP_VALIDATION=1 PYTHON=$(PYTHON) bash scripts/validate_translations.sh --paper-id "$(PAPER_ID)" --check-headers
 
 batch-start:
 	@test -n "$(BATCH_MANIFEST)" || { echo "ERROR: BATCH_MANIFEST is required" >&2; exit 1; }
