@@ -46,4 +46,4 @@
 
 ## 验证
 
-修改后运行 `make catalog` 和 `make check`；不要手工修补 `CATALOG.md`。
+交付时按 [AGENTS.md](../../AGENTS.md#commands) 生成目录并验证；不要手工修补 `CATALOG.md`。

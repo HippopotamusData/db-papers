@@ -13,13 +13,8 @@ from pathlib import Path
 from typing import Callable, Sequence
 
 import batch_manifest
+from project_config import load_yaml
 from ci_validation_scope import decode_changed_paths, select_validation_plan
-
-
-FINAL_STATES = {
-    "draft-only": frozenset({"draft-ready"}),
-    "review-and-repair": frozenset({"reviewed", "rated"}),
-}
 
 
 @dataclass(frozen=True)
@@ -40,26 +35,36 @@ class GateFailure(RuntimeError):
         )
 
 
-def check_final_states(data: dict) -> None:
-    allowed = FINAL_STATES[data["mode"]]
-    unfinished = [
-        f"{paper_id}={state}"
-        for paper_id, state in sorted(data["targets"].items())
-        if state not in allowed
-    ]
-    if unfinished:
-        raise ValueError(
-            f"{data['mode']} batch has non-final target state(s): "
-            + ", ".join(unfinished)
+def check_final_states(data: dict, paths: dict[str, Path]) -> None:
+    draft = data["mode"] == "draft-only"
+    expected_status = "draft" if draft else "translated"
+    existing = set()
+    if not draft:
+        baseline = batch_manifest.git_text(
+            "ls-tree", "--full-tree", "-r", "--name-only", data["base_sha"], "--", "papers"
         )
+        existing = {
+            path.parent.name for path in map(Path, baseline.splitlines())
+            if path.match("papers/*/*/paper.yaml")
+        }
+    expected_state = "draft-ready" if draft else "reviewed"
+    for paper_id, state in data["targets"].items():
+        if state != expected_state:
+            raise ValueError(f"{paper_id}: expected {expected_state}, got {state}")
+        metadata = load_yaml(paths[paper_id])
+        if metadata.get("reading_status") != expected_status:
+            raise ValueError(f"{paper_id}: expected reading_status={expected_status}")
+        if not draft and paper_id not in existing and "rating" not in metadata:
+            raise ValueError(f"{paper_id}: missing rating")
 
 
-def capture_snapshot(manifest: str) -> BatchSnapshot:
+def capture_snapshot(manifest: str, *, validate: bool = True) -> BatchSnapshot:
     root, branch, head = batch_manifest.batch_context(require_clean=True)
     path = batch_manifest.manifest_path(root, manifest)
     data = batch_manifest.read_manifest(path)
-    batch_manifest.check_manifest(data, root, branch)
-    check_final_states(data)
+    if validate:
+        paths = batch_manifest.check_manifest(data, root, branch)
+        check_final_states(data, paths)
     return BatchSnapshot(root, branch, head, path, data)
 
 
@@ -123,7 +128,7 @@ def close_batch(
     for command in commands:
         selected_runner(before.root, command)
 
-    after = capture_snapshot(manifest)
+    after = capture_snapshot(manifest, validate=False)
     if after != before:
         raise ValueError(
             "batch HEAD, worktree, branch, or manifest changed while gates ran"

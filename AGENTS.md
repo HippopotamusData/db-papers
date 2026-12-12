@@ -128,6 +128,7 @@ Apply the user's explicit scope and authorization before generic workflow or ski
 make validate       # fast metadata, status/file, and translation-structure checks
 make deep-validate  # full PDF, listing, image, reference, and coverage audit
 make source-check PAPER_ID=<paper-id>  # source identity and readability gate
+make paper-preflight PAPER_ID=<paper-id>  # one translation before independent review
 make paper-check PAPER_ID=<paper-id>  # scoped deep gate for one paper during a parallel batch
 make catalog        # regenerate CATALOG.md from paper.yaml files
 make site-check     # build and verify the reader-facing Pages artifact
@@ -147,7 +148,7 @@ Changes to the site generator, theme, or Pages workflow also run `make site-chec
 
 Batch roles, per-paper gate timing, and clean-HEAD closure follow `docs/workflows/batch-translate.md`; ordinary translation batches do not run `make deep-check`.
 
-Run the required gates once on the final candidate. During editing, use scoped checks for the affected behavior; repeat a passed gate only when its inputs change, it fails, or concrete evidence requires it. `site-test` includes `site-check`; `deep-check` includes `check` coverage; batch closure supplies its final repository gates. Status-change checks and required CI checks remain mandatory. Do not add tests that merely restate low-impact documentation or configuration edits.
+Run the required gates once on the final candidate. For paper changes, regenerate the catalog and run repository gates at delivery or an explicit checkpoint, skipping intermediate workflow handoffs. During editing, use scoped checks for the affected behavior; repeat a passed gate only when its inputs change, it fails, or concrete evidence requires it. `site-test` includes `site-check`; `deep-check` includes `check` coverage; batch closure supplies its final repository gates. Status-change checks and required CI checks remain mandatory. Do not add tests that merely restate low-impact documentation or configuration edits.
 
 For publication, follow the minimal release procedure in `docs/workflows/maintain.md`. Report success after the merge SHA's default-branch check, Pages deployment, and CI production verification pass; reuse those results instead of rerunning them locally.
 

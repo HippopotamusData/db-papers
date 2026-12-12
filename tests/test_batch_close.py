@@ -33,46 +33,39 @@ class BatchCloseTests(unittest.TestCase):
             data={
                 "mode": mode,
                 "branch": "codex/sample-batch",
-                "worktree": str(root),
                 "base_sha": "a" * 40,
                 "targets": states or {
                     "paper-a": "reviewed",
-                    "paper-b": "rated",
+                    "paper-b": "reviewed",
                 },
             },
         )
 
-    def test_final_states_match_batch_mode(self) -> None:
-        for mode, states in (
-            ("draft-only", {"paper-a": "draft-ready"}),
-            (
-                "review-and-repair",
-                {"paper-a": "reviewed", "paper-b": "rated"},
-            ),
-        ):
-            with self.subTest(mode=mode):
-                batch_close.check_final_states(
-                    self.snapshot(
-                        Path("/tmp/worktree"),
-                        mode=mode,
-                        states=states,
-                    ).data
-                )
-
-        for mode, state in (
-            ("draft-only", "reviewed"),
-            ("review-and-repair", "draft-ready"),
-            ("review-and-repair", "blocked"),
-        ):
-            with self.subTest(mode=mode, state=state):
-                with self.assertRaisesRegex(ValueError, "non-final"):
-                    batch_close.check_final_states(
-                        self.snapshot(
-                            Path("/tmp/worktree"),
-                            mode=mode,
-                            states={"paper-a": state},
-                        ).data
-                    )
+    @patch("batch_manifest.git_text", return_value="papers/old-area/old/paper.yaml")
+    def test_closure_checks_baseline_status_and_rating(self, _git) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            path = root / "paper.yaml"
+            for paper, state, status, rated, error in (
+                ("old", "reviewed", "translated", False, None),
+                ("new", "reviewed", "translated", True, None),
+                ("new", "reviewed", "translated", False, "missing rating"),
+                ("old", "reviewed", "draft", False, "reading_status"),
+                ("old", "blocked", "translated", False, "expected reviewed"),
+                ("old", "pending", "translated", True, "expected reviewed"),
+                ("old", "reviewed", "translated", True, None),
+                ("new", "draft-ready", "draft", False, None),
+                ("new", "draft-ready", "translated", False, "reading_status"),
+            ):
+                with self.subTest(paper=paper, state=state, status=status, rated=rated):
+                    mode = "draft-only" if state == "draft-ready" else "review-and-repair"
+                    data = self.snapshot(root, mode=mode, states={paper: state}).data
+                    path.write_text(f"reading_status: {status}\n" + ("rating: {score: 4}\n" if rated else ""))
+                    if error:
+                        with self.assertRaisesRegex(ValueError, error):
+                            batch_close.check_final_states(data, {paper: path})
+                    else:
+                        batch_close.check_final_states(data, {paper: path})
 
     def test_fast_gate_uses_same_clean_snapshot_and_terminal_marker(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
