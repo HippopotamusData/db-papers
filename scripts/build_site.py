@@ -245,7 +245,7 @@ def issue_url(paper: Paper) -> str:
 
 def render_paper_page(paper: Paper, taxonomy: dict[str, Any]) -> str:
     body = strip_translation_front_matter(paper)
-    heading, separator, remainder = body.partition("\n")
+    _, separator, remainder = body.partition("\n")
     if not separator:
         raise fail(f"{paper.paper_dir / 'translation.md'}: empty translation body")
     topic_labels = [
@@ -269,14 +269,16 @@ def render_paper_page(paper: Paper, taxonomy: dict[str, Any]) -> str:
   <div class="paper-actions">
     <a class="md-button md-button--primary" href="source.pdf" target="_blank" rel="noopener noreferrer">阅读原文</a>
     <a class="md-button" href="{html.escape(paper.source_url, quote=True)}" target="_blank" rel="noopener noreferrer">官方链接</a>
+    <details class="paper-more"><summary>更多</summary><div>
     <a class="md-button" href="{html.escape(issue_url(paper), quote=True)}" target="_blank" rel="noopener noreferrer">反馈译文问题</a>
     <a class="md-button" href="../">返回领域目录</a>
+    </div></details>
   </div>
 </div>
 """.strip()
     return (
         site_front_matter(paper, taxonomy)
-        + heading
+        + f"# {html.escape(paper.title)}"
         + f'\n\n<p class="paper-title-zh paper-title-zh--page">{html.escape(paper.title_zh)}</p>'
         + "\n\n"
         + meta
