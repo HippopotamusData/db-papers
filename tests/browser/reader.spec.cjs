@@ -342,38 +342,41 @@ test('reader restores preferences and resumes at a paragraph without overriding 
   await expect(figure).toBeInViewport();
 });
 
-test('phone settings open at the bottom, respect saved values and keep the reading position', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript(() => {
-    localStorage.setItem('dbp:reader', JSON.stringify({
-      size: 20, leading: 1.85, width: 880, font: '宋体', paper: '深色', focus: '标准',
-    }));
+test.describe('touch reader', () => {
+  test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test('phone settings open at the bottom, respect saved values and keep the reading position', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('dbp:reader', JSON.stringify({
+        size: 20, leading: 1.85, width: 880, font: '宋体', paper: '深色', focus: '标准',
+      }));
+    });
+    await page.goto(joinPaper);
+    const heading = page.locator('article h3').filter({ hasText: '4.7 Bloom 过滤器' });
+    await heading.evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
+    const top = (await heading.boundingBox()).y;
+    await page.getByRole('button', { name: '阅读设置' }).tap();
+    const panel = page.locator('#reader-settings');
+    const box = await panel.boundingBox();
+    expect(box.y + box.height).toBeCloseTo(844, 0);
+    // A stable scrollbar gutter can sit inside the root clientWidth. Match the page itself.
+    const body = await page.locator('body').boundingBox();
+    expect(box.x).toBe(body.x);
+    expect(box.width).toBe(body.width);
+    await expect(panel.getByRole('button', { name: '增大字号' })).toBeDisabled();
+    await expect(panel.getByRole('button', { name: '宋体' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(panel.getByRole('button', { name: '深色' })).toHaveAttribute('aria-pressed', 'true');
+    await panel.getByRole('button', { name: '减小字号' }).tap();
+    await panel.getByRole('button', { name: '黑体' }).tap();
+    await panel.locator('summary').tap();
+    await expect(panel.getByRole('button', { name: '减小栏宽' })).toBeHidden();
+    await panel.getByRole('button', { name: '增大行距' }).tap();
+    await expect(page.locator('article')).toHaveCSS('font-size', '18px');
+    await expect(panel.getByRole('button', { name: '增大行距' })).toBeDisabled();
+    await page.touchscreen.tap(12, 100);
+    await expect(panel).toBeHidden();
+    expect(Math.abs((await heading.boundingBox()).y - top)).toBeLessThan(4);
   });
-  await page.goto(joinPaper);
-  const heading = page.locator('article h3').filter({ hasText: '4.7 Bloom 过滤器' });
-  await heading.evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
-  const top = (await heading.boundingBox()).y;
-  await page.getByRole('button', { name: '阅读设置' }).click();
-  const panel = page.locator('#reader-settings');
-  const box = await panel.boundingBox();
-  expect(box.y + box.height).toBeCloseTo(844, 0);
-  // A classic scrollbar reserves part of the configured viewport on Linux.
-  const availableWidth = await page.evaluate(() => document.documentElement.clientWidth);
-  expect(box.x).toBe(0);
-  expect(box.width).toBe(availableWidth);
-  await expect(panel.getByRole('button', { name: '增大字号' })).toBeDisabled();
-  await expect(panel.getByRole('button', { name: '宋体' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(panel.getByRole('button', { name: '深色' })).toHaveAttribute('aria-pressed', 'true');
-  await panel.getByRole('button', { name: '减小字号' }).click();
-  await panel.getByRole('button', { name: '黑体' }).click();
-  await panel.locator('summary').click();
-  await expect(panel.getByRole('button', { name: '减小栏宽' })).toBeHidden();
-  await panel.getByRole('button', { name: '增大行距' }).click();
-  await expect(page.locator('article')).toHaveCSS('font-size', '18px');
-  await expect(panel.getByRole('button', { name: '增大行距' })).toBeDisabled();
-  await page.mouse.click(12, 100);
-  await expect(panel).toBeHidden();
-  expect(Math.abs((await heading.boundingBox()).y - top)).toBeLessThan(4);
 });
 
 test('mobile header leaves room for abstract and figure viewer supports zoom and dismissal', async ({ page }) => {
