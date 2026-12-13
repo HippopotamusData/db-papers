@@ -357,7 +357,10 @@ test('phone settings open at the bottom, respect saved values and keep the readi
   const panel = page.locator('#reader-settings');
   const box = await panel.boundingBox();
   expect(box.y + box.height).toBeCloseTo(844, 0);
-  expect(box.width).toBe(390);
+  // A classic scrollbar reserves part of the configured viewport on Linux.
+  const availableWidth = await page.evaluate(() => document.documentElement.clientWidth);
+  expect(box.x).toBe(0);
+  expect(box.width).toBe(availableWidth);
   await expect(panel.getByRole('button', { name: '增大字号' })).toBeDisabled();
   await expect(panel.getByRole('button', { name: '宋体' })).toHaveAttribute('aria-pressed', 'true');
   await expect(panel.getByRole('button', { name: '深色' })).toHaveAttribute('aria-pressed', 'true');
