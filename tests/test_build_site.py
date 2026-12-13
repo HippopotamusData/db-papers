@@ -233,7 +233,7 @@ source: source.pdf
             self.assertIn(">官方链接</a>", accepted)
             self.assertNotIn("<dt>作者</dt>", accepted)
             self.assertIn("<dt>主题</dt>", accepted)
-            self.assertIn("Accepted Paper（中文译文）", accepted)
+            self.assertIn("# Accepted Paper\n", accepted)
             self.assertIn(
                 '<p class="paper-title-zh paper-title-zh--page">已验收论文</p>',
                 accepted,

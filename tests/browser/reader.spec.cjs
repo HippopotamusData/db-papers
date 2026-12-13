@@ -226,12 +226,12 @@ test('mobile TOC closes after section selection and Escape', async ({ page }) =>
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('papers/system-architecture/clickhouse-lightning-fast-analytics-for-everyone/', { waitUntil: 'domcontentloaded' });
   const toggle = page.locator('#__toc');
-  await page.locator('.md-sidebar-button[for="__toc"]').click();
+  await page.locator('.reader-bar').getByText('目录').click();
   await expect(toggle).toBeChecked();
   await page.locator('nav[aria-label="目录"]').getByRole('link', { name: '3.2 数据剪枝', exact: true }).click();
   await expect(page).toHaveURL(/#32$/);
   await expect(toggle).not.toBeChecked();
-  await page.locator('.md-sidebar-button[for="__toc"]').click();
+  await page.locator('.reader-bar').getByText('目录').click();
   await expect(toggle).toBeChecked();
   await page.keyboard.press('Escape');
   await expect(toggle).not.toBeChecked();
@@ -301,4 +301,94 @@ test('search math renders with highlights and survives updates and lazy loading'
   await expect(source).toBeVisible();
   await expect(source).toHaveText('新的无公式摘要');
   await expect(display).toHaveCount(0);
+});
+
+const joinPaper = 'papers/query-processing/partition-or-not-join-question-real-system/';
+
+test('reader restores preferences and resumes at a paragraph without overriding deep links', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await page.goto(joinPaper);
+  await page.getByRole('button', { name: '阅读设置' }).click();
+  const settings = page.locator('#reader-settings');
+  const button = name => settings.getByRole('button', { name, exact: true });
+  await expect(button('减小栏宽')).toBeHidden();
+  await button('增大字号').click();
+  await button('暖色').click();
+  await settings.getByRole('switch', { name: '专注阅读' }).click();
+  await settings.locator('summary').click();
+  await button('减小栏宽').click();
+  await expect(button('减小栏宽')).toBeDisabled();
+  await page.keyboard.press('Escape');
+  const figure = page.locator('article img').nth(7);
+  await figure.evaluate(e => e.scrollIntoView({ block: 'start' }));
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('dbp:position:' + location.pathname)))
+    .toContain('"id":"521"');
+  await page.goto(joinPaper + '#32');
+  await expect(page.locator('.reader-resume')).toHaveCount(0);
+  await page.goto(joinPaper);
+  await expect(page.locator('article')).toHaveCSS('font-size', '18px');
+  await expect(page.locator('article')).toHaveCSS('max-width', '720px');
+  await expect(page.locator('.md-sidebar--primary')).toBeHidden();
+  await expect(page.locator('body')).toHaveAttribute('data-paper', '暖色');
+  await page.locator('.reader-resume').click();
+  await expect(figure).toBeInViewport();
+  await page.getByRole('button', { name: '阅读设置' }).click();
+  await expect(settings.getByRole('switch')).toBeChecked();
+  await expect(button('暖色')).toHaveAttribute('aria-pressed', 'true');
+  await expect(settings.locator('summary')).toContainText('720 px');
+  await button('恢复默认').click();
+  await expect(page.locator('.md-sidebar--primary')).toBeVisible();
+  await expect(settings.getByRole('switch')).not.toBeChecked();
+  await expect(figure).toBeInViewport();
+});
+
+test('phone settings open at the bottom, respect saved values and keep the reading position', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    localStorage.setItem('dbp:reader', JSON.stringify({
+      size: 20, leading: 1.85, width: 880, font: '宋体', paper: '深色', focus: '标准',
+    }));
+  });
+  await page.goto(joinPaper);
+  const heading = page.locator('article h3').filter({ hasText: '4.7 Bloom 过滤器' });
+  await heading.evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
+  const top = (await heading.boundingBox()).y;
+  await page.getByRole('button', { name: '阅读设置' }).click();
+  const panel = page.locator('#reader-settings');
+  const box = await panel.boundingBox();
+  expect(box.y + box.height).toBeCloseTo(844, 0);
+  expect(box.width).toBe(390);
+  await expect(panel.getByRole('button', { name: '增大字号' })).toBeDisabled();
+  await expect(panel.getByRole('button', { name: '宋体' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel.getByRole('button', { name: '深色' })).toHaveAttribute('aria-pressed', 'true');
+  await panel.getByRole('button', { name: '减小字号' }).click();
+  await panel.getByRole('button', { name: '黑体' }).click();
+  await panel.locator('summary').click();
+  await expect(panel.getByRole('button', { name: '减小栏宽' })).toBeHidden();
+  await panel.getByRole('button', { name: '增大行距' }).click();
+  await expect(page.locator('article')).toHaveCSS('font-size', '18px');
+  await expect(panel.getByRole('button', { name: '增大行距' })).toBeDisabled();
+  await page.mouse.click(12, 100);
+  await expect(panel).toBeHidden();
+  expect(Math.abs((await heading.boundingBox()).y - top)).toBeLessThan(4);
+});
+
+test('mobile header leaves room for abstract and figure viewer supports zoom and dismissal', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.goto(joinPaper);
+  await expect(page.locator('article h1')).toContainText('To Partition, or Not to Partition');
+  await expect(page.locator('.paper-title-zh--page')).toContainText('分区还是不分区');
+  await expect(page.locator('article h2').filter({ hasText: '摘要' })).toBeInViewport();
+  await expect(page.locator('.md-sidebar-button[for="__toc"]')).toBeHidden();
+  await page.locator('.reader-note summary').click();
+  await expect(page.locator('.reader-note p')).toBeVisible();
+  await page.locator('article img').nth(7).click();
+  const viewer = page.getByRole('dialog', { name: '查看大图' });
+  await expect(viewer).toContainText('图 8');
+  const image = viewer.locator('img');
+  const width = (await image.boundingBox()).width;
+  await viewer.getByRole('button', { name: '放大', exact: true }).click();
+  expect((await image.boundingBox()).width).toBeGreaterThan(width);
+  await page.keyboard.press('Escape');
+  await expect(viewer).toBeHidden();
 });
