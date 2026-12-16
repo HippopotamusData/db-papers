@@ -4,8 +4,8 @@
 
 ## 总览
 
-- 论文记录：207
-- 已审阅译文：201
+- 论文记录：210
+- 已审阅译文：204
 - 译文草稿：0
 - 仅有原文：0
 - 已跳过：6
@@ -20,8 +20,8 @@
 | 系统架构 (`system-architecture`) | 29 |
 | 查询处理 (`query-processing`) | 77 |
 | 存储 (`storage`) | 27 |
-| 事务与并发控制 (`transactions`) | 11 |
-| 分布式数据库 (`distributed-databases`) | 9 |
+| 事务与并发控制 (`transactions`) | 12 |
+| 分布式数据库 (`distributed-databases`) | 11 |
 | 数据集成 (`data-integration`) | 2 |
 | 流处理 (`streaming`) | 9 |
 | 可靠性与测试 (`reliability-and-testing`) | 8 |
@@ -200,7 +200,7 @@
 | [WiscKey: Separating Keys from Values in SSD-conscious Storage](papers/storage/wisckey-ssd-conscious-storage/translation.md) | 存储引擎 | 2016 | 4.0 | translated | [原文](papers/storage/wisckey-ssd-conscious-storage/source.pdf) | [官方链接](<https://www.usenix.org/conference/fast16/technical-sessions/presentation/lu>) |
 | [X-Engine: An Optimized Storage Engine for Large-scale E-commerce Transaction Processing](papers/storage/x-engine-an-optimized-storage-engine-for-large-scale-e-commerce-transaction-processing/translation.md) | 存储引擎、事务处理 | 2019 | 3.5 | translated | [原文](papers/storage/x-engine-an-optimized-storage-engine-for-large-scale-e-commerce-transaction-processing/source.pdf) | [官方链接](<https://www.cs.utah.edu/~lifeifei/papers/sigmod-xengine.pdf>) |
 
-### 事务与并发控制 (`transactions`，11 篇)
+### 事务与并发控制 (`transactions`，12 篇)
 
 | 论文 | 主题 | 年份 | 评分 | 阅读状态 | 原文 | 官方链接 |
 | --- | --- | ---: | ---: | --- | --- | --- |
@@ -213,10 +213,11 @@
 | [On Optimistic Methods for Concurrency Control](papers/transactions/optimistic-methods-concurrency-control/translation.md) | 事务处理、并发控制 | 1981 | 5.0 | translated | [原文](papers/transactions/optimistic-methods-concurrency-control/source.pdf) | [官方链接](<https://doi.org/10.1145/319566.319567>) |
 | [Sagas](papers/transactions/sagas/translation.md) | 事务处理 | 1987 | 5.0 | translated | [原文](papers/transactions/sagas/source.pdf) | [官方链接](<https://sigmodrecord.org/1987/12/09/sagas/>) |
 | [Serializable Isolation for Snapshot Databases](papers/transactions/serializable-isolation-for-snapshot-databases/translation.md) | 事务处理、并发控制 | 2008 | 4.5 | translated | [原文](papers/transactions/serializable-isolation-for-snapshot-databases/source.pdf) | [官方链接](<https://doi.org/10.1145/1376616.1376690>) |
+| [Serializable Snapshot Isolation in PostgreSQL](papers/transactions/serializable-snapshot-isolation-in-postgresql/translation.md) | 事务处理、并发控制 | 2012 | 4.5 | translated | [原文](papers/transactions/serializable-snapshot-isolation-in-postgresql/source.pdf) | [官方链接](<https://vldb.org/pvldb/vol5/p1850_danrkports_vldb2012.pdf>) |
 | [Speedy Transactions in Multicore In-Memory Databases](papers/transactions/speedy-transactions-multicore-in-memory-databases/translation.md) | 事务处理、并发控制 | 2013 | 4.5 | translated | [原文](papers/transactions/speedy-transactions-multicore-in-memory-databases/source.pdf) | [官方链接](<https://people.csail.mit.edu/stephentu/papers/silo.pdf>) |
 | [The Notions of Consistency and Predicate Locks in a Database System](papers/transactions/notions-consistency-predicate-locks-database-system/translation.md) | 事务处理、并发控制 | 1976 | 4.5 | translated | [原文](papers/transactions/notions-consistency-predicate-locks-database-system/source.pdf) | [官方链接](<https://research.ibm.com/publications/the-notions-of-consistency-and-predicate-locks-in-a-database-system>) |
 
-### 分布式数据库 (`distributed-databases`，9 篇)
+### 分布式数据库 (`distributed-databases`，11 篇)
 
 | 论文 | 主题 | 年份 | 评分 | 阅读状态 | 原文 | 官方链接 |
 | --- | --- | ---: | ---: | --- | --- | --- |
@@ -227,8 +228,10 @@
 | [F1: A Distributed SQL Database That Scales](papers/distributed-databases/f1-distributed-sql-database-scales/translation.md) | 数据库系统设计、分布式 SQL、事务处理 | 2013 | 4.0 | translated | [原文](papers/distributed-databases/f1-distributed-sql-database-scales/source.pdf) | [官方链接](<https://research.google/pubs/f1-a-distributed-sql-database-that-scales/>) |
 | [FoundationDB: A Distributed Unbundled Transactional Key Value Store](papers/distributed-databases/foundationdb-a-distributed-unbundled-transactional-key-value-store/translation.md) | 分布式存储、事务处理 | 2021 | 4.5 | translated | [原文](papers/distributed-databases/foundationdb-a-distributed-unbundled-transactional-key-value-store/source.pdf) | [官方链接](<https://www.foundationdb.org/files/fdb-paper.pdf>) |
 | [In Search of an Understandable Consensus Algorithm](papers/distributed-databases/raft-understandable-consensus-algorithm/translation.md) | 分布式存储 | 2014 | 5.0 | translated | [原文](papers/distributed-databases/raft-understandable-consensus-algorithm/source.pdf) | [官方链接](<https://www.usenix.org/conference/atc14/technical-sessions/presentation/ongaro>) |
+| [Large-scale Incremental Processing Using Distributed Transactions and Notifications](papers/distributed-databases/large-scale-incremental-processing-using-distributed-transactions-and-notifications/translation.md) | 分布式存储、流处理、事务处理 | 2010 | 4.5 | translated | [原文](papers/distributed-databases/large-scale-incremental-processing-using-distributed-transactions-and-notifications/source.pdf) | [官方链接](<https://www.usenix.org/legacy/event/osdi10/tech/full_papers/Peng.pdf>) |
 | [Mesa: Geo-Replicated, Near Real-Time, Scalable Data Warehousing](papers/distributed-databases/mesa-geo-replicated-near-real-time-scalable-data-warehousing/translation.md) | 分析型数据库、分布式存储 | 2014 | 3.5 | translated | [原文](papers/distributed-databases/mesa-geo-replicated-near-real-time-scalable-data-warehousing/source.pdf) | [官方链接](<https://static.googleusercontent.com/media/research.google.com/zh-CN//pubs/archive/42851.pdf>) |
 | [Spanner: Google’s Globally-Distributed Database](papers/distributed-databases/spanner-googles-globally-distributed-database/translation.md) | 分布式 SQL、事务处理 | 2012 | 5.0 | translated | [原文](papers/distributed-databases/spanner-googles-globally-distributed-database/source.pdf) | [官方链接](<https://static.googleusercontent.com/media/research.google.com/zh-CN//archive/spanner-osdi2012.pdf>) |
+| [TiDB: A Raft-based HTAP Database](papers/distributed-databases/tidb-a-raft-based-htap-database/translation.md) | 分析型数据库、分布式 SQL、分布式存储、事务处理 | 2020 | 4.0 | translated | [原文](papers/distributed-databases/tidb-a-raft-based-htap-database/source.pdf) | [官方链接](<https://www.vldb.org/pvldb/vol13/p3072-huang.pdf>) |
 
 ### 数据集成 (`data-integration`，2 篇)
 
@@ -301,5 +304,5 @@
 
 | 字段 | 已确认 | 待补证据 |
 | --- | ---: | ---: |
-| 作者 | 207 | 0 |
-| 发表年份 | 207 | 0 |
+| 作者 | 210 | 0 |
+| 发表年份 | 210 | 0 |

@@ -8,4 +8,11 @@ source_url: https://vldb.org/pvldb/vol5/p1850_danrkports_vldb2012.pdf
 topics:
   - transaction-processing
   - concurrency-control
-reading_status: source_only
+reading_status: translated
+rating:
+  score: 4.5
+  influence_breadth: 4
+  technical_value: 5
+  practical_diffusion: 4
+  durability: 5
+  reader_payoff: 5
