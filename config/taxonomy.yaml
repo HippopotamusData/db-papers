@@ -52,6 +52,9 @@ topics:
   sorting-and-merging:
     label_zh: 排序与归并
     description: 通用排序、选择、分区、归并算法及其并行化或缓存优化。
+  algorithms-and-complexity:
+    label_zh: 算法与复杂度
+    description: 通用数据结构、组合与字符串算法、近似算法及计算复杂度下界等基础算法研究。
   program-compilation-and-optimization:
     label_zh: 程序编译与优化
     description: 面向通用程序的编译框架、中间表示、元编程和程序级性能优化。

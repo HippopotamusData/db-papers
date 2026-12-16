@@ -1,0 +1,16 @@
+title: A Polynomial-Time 2-Approximation for Shortest Common Superstring
+title_zh: 最短公共超串问题的多项式时间 2-近似算法
+authors:
+  - OpenAI
+year: 2026
+source_url: https://github.com/openai/math/blob/main/preprints/A-Polynomial-Time-2-Approximation-for-Shortest-Common-Superstring-September-24-2026/paper.pdf
+topics:
+  - algorithms-and-complexity
+reading_status: translated
+rating:
+  score: 3.0
+  influence_breadth: 2
+  technical_value: 5
+  practical_diffusion: 1
+  durability: 3
+  reader_payoff: 3
