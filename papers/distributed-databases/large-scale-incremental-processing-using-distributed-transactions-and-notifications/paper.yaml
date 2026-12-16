@@ -1,0 +1,19 @@
+title: Large-scale Incremental Processing Using Distributed Transactions and Notifications
+title_zh: 基于分布式事务与通知的大规模增量处理
+authors:
+  - Daniel Peng
+  - Frank Dabek
+year: 2010
+source_url: https://www.usenix.org/legacy/event/osdi10/tech/full_papers/Peng.pdf
+topics:
+  - distributed-storage
+  - stream-processing
+  - transaction-processing
+reading_status: translated
+rating:
+  score: 4.5
+  influence_breadth: 4
+  technical_value: 5
+  practical_diffusion: 4
+  durability: 5
+  reader_payoff: 5
