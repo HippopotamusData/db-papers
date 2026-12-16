@@ -1,0 +1,33 @@
+title: 'TiDB: A Raft-based HTAP Database'
+title_zh: TiDB：基于 Raft 的 HTAP 数据库
+authors:
+  - Dongxu Huang
+  - Qi Liu
+  - Qiu Cui
+  - Zhuhe Fang
+  - Xiaoyu Ma
+  - Fei Xu
+  - Li Shen
+  - Liu Tang
+  - Yuxing Zhou
+  - Menglong Huang
+  - Wan Wei
+  - Cong Liu
+  - Jian Zhang
+  - Jianjun Li
+  - Xuelian Wu
+  - Lingyu Song
+  - Ruoxi Sun
+  - Shuaipeng Yu
+  - Lei Zhao
+  - Nicholas Cameron
+  - Liquan Pei
+  - Xin Tang
+year: 2020
+source_url: https://www.vldb.org/pvldb/vol13/p3072-huang.pdf
+topics:
+  - analytical-database
+  - distributed-sql
+  - distributed-storage
+  - transaction-processing
+reading_status: source_only
