@@ -4,8 +4,8 @@
 
 ## 总览
 
-- 论文记录：205
-- 已审阅译文：199
+- 论文记录：207
+- 已审阅译文：201
 - 译文草稿：0
 - 仅有原文：0
 - 已跳过：6
@@ -16,7 +16,7 @@
 | 一级领域 | 数量 |
 | --- | ---: |
 | 基础与综述 (`foundations`) | 3 |
-| 算法与实现基础 (`implementation-foundations`) | 7 |
+| 算法与实现基础 (`implementation-foundations`) | 9 |
 | 系统架构 (`system-architecture`) | 29 |
 | 查询处理 (`query-processing`) | 77 |
 | 存储 (`storage`) | 27 |
@@ -38,10 +38,12 @@
 | [Architecture of a Database System](papers/foundations/architecture-of-a-database-system/source.pdf) | 数据库总览 | 2007 | 4.0 | skipped | [原文](papers/foundations/architecture-of-a-database-system/source.pdf) | [官方链接](<https://dsf.berkeley.edu/papers/fntdb07-architecture.pdf>) |
 | [What Goes Around Comes Around... And Around...](papers/foundations/what-goes-around-comes-around-and-around/translation.md) | 数据库总览 | 2024 | 3.5 | translated | [原文](papers/foundations/what-goes-around-comes-around-and-around/source.pdf) | [官方链接](<https://db.cs.cmu.edu/papers/2024/whatgoesaround-sigmodrec2024.pdf>) |
 
-### 算法与实现基础 (`implementation-foundations`，7 篇)
+### 算法与实现基础 (`implementation-foundations`，9 篇)
 
 | 论文 | 主题 | 年份 | 评分 | 阅读状态 | 原文 | 官方链接 |
 | --- | --- | ---: | ---: | --- | --- | --- |
+| [A Polynomial-Time 2-Approximation for Shortest Common Superstring](papers/implementation-foundations/polynomial-time-2-approximation-shortest-common-superstring/translation.md) | 算法与复杂度 | 2026 | 3.0 | translated | [原文](papers/implementation-foundations/polynomial-time-2-approximation-shortest-common-superstring/source.pdf) | [官方链接](<https://github.com/openai/math/blob/main/preprints/A-Polynomial-Time-2-Approximation-for-Shortest-Common-Superstring-September-24-2026/paper.pdf>) |
+| [Constant-Time Dynamic Dictionaries Need Randomness](papers/implementation-foundations/constant-time-dynamic-dictionaries-need-randomness/translation.md) | 算法与复杂度、索引 | 2026 | 3.0 | translated | [原文](papers/implementation-foundations/constant-time-dynamic-dictionaries-need-randomness/source.pdf) | [官方链接](<https://arxiv.org/abs/2612.15100>) |
 | [Data Prefetch Mechanisms](papers/implementation-foundations/data-prefetch-mechanisms/translation.md) | 程序编译与优化 | 2000 | 3.5 | translated | [原文](papers/implementation-foundations/data-prefetch-mechanisms/source.pdf) | [官方链接](<https://doi.org/10.1145/358923.358939>) |
 | [Expression Templates Revisited: A Performance Analysis of the Current ET Methodology](papers/implementation-foundations/expression-templates-revisited/translation.md) | 程序编译与优化 | 2011 | 3.5 | translated | [原文](papers/implementation-foundations/expression-templates-revisited/source.pdf) | [官方链接](<https://arxiv.org/pdf/1104.1729.pdf>) |
 | [LLVM: A Compilation Framework for Lifelong Program Analysis & Transformation](papers/implementation-foundations/llvm-compilation-framework-lifelong-program-analysis-transformation/translation.md) | 程序编译与优化 | 2003 | 4.5 | translated | [原文](papers/implementation-foundations/llvm-compilation-framework-lifelong-program-analysis-transformation/source.pdf) | [官方链接](<https://llvm.org/pubs/2003-09-30-LifelongOptimizationTR.pdf>) |
@@ -299,5 +301,5 @@
 
 | 字段 | 已确认 | 待补证据 |
 | --- | ---: | ---: |
-| 作者 | 205 | 0 |
-| 发表年份 | 205 | 0 |
+| 作者 | 207 | 0 |
+| 发表年份 | 207 | 0 |

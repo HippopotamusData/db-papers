@@ -1,0 +1,18 @@
+title: Constant-Time Dynamic Dictionaries Need Randomness
+title_zh: 常数时间动态字典需要随机性
+authors:
+  - Sorrachai Yingchareonthawornchai
+  - Goran Zuzic
+year: 2026
+source_url: https://arxiv.org/abs/2612.15100
+topics:
+  - algorithms-and-complexity
+  - indexing
+reading_status: translated
+rating:
+  score: 3.0
+  influence_breadth: 2
+  technical_value: 5
+  practical_diffusion: 1
+  durability: 3
+  reader_payoff: 4
