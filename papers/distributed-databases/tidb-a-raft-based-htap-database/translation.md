@@ -358,7 +358,11 @@ C _ {\mathrm{index}\verb0_0\mathrm{scan}} = S _ {\mathrm{index}} \cdot N _ {\mat
 $$
 
 $$
-C _ {\mathrm{double}\verb0_0\mathrm{read}} = \begin{cases} 0 & \text{(if without double read)} \\ S _ {\mathrm{tuple}} \cdot N _ {\mathrm{tuple}} \cdot f _ {\mathrm{scan}} + N _ {\mathrm{tuple}} \cdot f _ {\mathrm{seek}} & \end{cases} \qquad \text{(5)}
+C _ {\mathrm{double}\verb0_0\mathrm{read}} =
+\begin{cases}
+0 & \text{(if without double read)} \\
+S _ {\mathrm{tuple}} \cdot N _ {\mathrm{tuple}} \cdot f _ {\mathrm{scan}} + N _ {\mathrm{tuple}} \cdot f _ {\mathrm{seek}} &
+\end{cases} \qquad \text{(5)}
 $$
 
 为了举例说明查询优化器何时会针对同一查询中的不同表同时选择行式和列式存储，考虑如下查询：
