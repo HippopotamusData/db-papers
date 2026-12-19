@@ -288,7 +288,11 @@ $$
 如果 $\mathbf{M}^x(\mathcal{P}')$ 超过可用缓存行数量，则遍历的末尾会把遍历起始处读入的数据挤出缓存。若下一次遍历再次从 $R$ 的开头开始（ $d = \mathrm{uni}$），它就无法受益于缓存中的任何数据，因此每一趟扫描都会引发全额的缓存缺失。如果后续扫描从前一趟结束之处开始——即沿与前一趟相反的方向遍历 $R$（ $d = \mathrm{bi}$）——它便能受益于缓存中保留的数据。因此，只有第一趟扫描产生全额缓存缺失，其余 $r - 1$ 趟扫描仅对无法装入缓存的那部分 $R$ 产生缓存缺失。综上所述，我们得到
 
 $$
-\mathbf{M} _ i^x(\mathrm{rs\verb0_0tra}^x(r, d, R, u)) = \begin{cases} \mathbf{M} _ i^x(\mathcal{P}'), & \text{if } \mathbf{M} _ i^x(\mathcal{P}') \le \verb0#0 _ i \\ r \cdot \mathbf{M} _ i^x(\mathcal{P}'), & \text{if } \mathbf{M} _ i^x(\mathcal{P}') \gt \verb0#0 _ i \land d = \mathrm{uni} \\ \mathbf{M} _ i^x(\mathcal{P}') + (r - 1) \cdot (\mathbf{M} _ i^x(\mathcal{P}') - \verb0#0 _ i), & \text{if } \mathbf{M} _ i^x(\mathcal{P}') \gt \verb0#0 _ i \land d = \mathrm{bi}. \end{cases} \qquad \text{(7)}
+\mathbf{M} _ i^x(\mathrm{rs\verb0_0tra}^x(r, d, R, u)) = \begin{cases}
+\mathbf{M} _ i^x(\mathcal{P}'), & \text{if } \mathbf{M} _ i^x(\mathcal{P}') \le \verb0#0 _ i \\
+r \cdot \mathbf{M} _ i^x(\mathcal{P}'), & \text{if } \mathbf{M} _ i^x(\mathcal{P}') \gt \verb0#0 _ i \land d = \mathrm{uni} \\
+\mathbf{M} _ i^x(\mathcal{P}') + (r - 1) \cdot (\mathbf{M} _ i^x(\mathcal{P}') - \verb0#0 _ i), & \text{if } \mathbf{M} _ i^x(\mathcal{P}') \gt \verb0#0 _ i \land d = \mathrm{bi}.
+\end{cases} \qquad \text{(7)}
 $$
 
 #### 4.4.2 重复随机遍历
@@ -300,7 +304,10 @@ $$
 当 $\mathbf{M}^{\mathrm{r}}(\mathcal{P}')$ 超过可用缓存行数量时，一趟扫描结束时最近访问的数据仍留在缓存中。因此，下一趟扫描最初的若干次访问有一定概率复用（其中部分）这 $\verb0#0$ 条缓存行。该概率随 $\mathbf{M}^{\mathrm{r}}(\mathcal{P}')$ 的增大而减小，我们用 $\verb0#0 / \mathbf{M}^{\mathrm{r}}(\mathcal{P}')$ 估算这一概率。综上所述，我们得到
 
 $$
-\mathbf{M} _ i^{\mathrm{r}}(\mathrm{rr\verb0_0tra}(r, R, u)) = \begin{cases} \mathbf{M} _ i^{\mathrm{r}}(\mathcal{P}'), & \text{if } \mathbf{M} _ i^{\mathrm{r}}(\mathcal{P}') \le \verb0#0 _ i \\ \mathbf{M} _ i^{\mathrm{r}}(\mathcal{P}') + (r - 1) \cdot \left( \mathbf{M} _ i^{\mathrm{r}}(\mathcal{P}') - \frac{\verb0#0 _ i}{\mathbf{M} _ i^{\mathrm{r}}(\mathcal{P}')} \cdot \verb0#0 _ i \right), & \text{if } \mathbf{M} _ i^{\mathrm{r}}(\mathcal{P}') \gt \verb0#0 _ i. \end{cases} \qquad \text{(8)}
+\mathbf{M} _ i^{\mathrm{r}}(\mathrm{rr\verb0_0tra}(r, R, u)) = \begin{cases}
+\mathbf{M} _ i^{\mathrm{r}}(\mathcal{P}'), & \text{if } \mathbf{M} _ i^{\mathrm{r}}(\mathcal{P}') \le \verb0#0 _ i \\
+\mathbf{M} _ i^{\mathrm{r}}(\mathcal{P}') + (r - 1) \cdot \left( \mathbf{M} _ i^{\mathrm{r}}(\mathcal{P}') - \frac{\verb0#0 _ i}{\mathbf{M} _ i^{\mathrm{r}}(\mathcal{P}')} \cdot \verb0#0 _ i \right), & \text{if } \mathbf{M} _ i^{\mathrm{r}}(\mathcal{P}') \gt \verb0#0 _ i.
+\end{cases} \qquad \text{(8)}
 $$
 
 ### 4.5 随机访问
@@ -314,25 +321,43 @@ $$
 我们可以计算 $E(r, R.n) = R.n^r$，以及
 
 $$
-E _ j(r, R.n) = \left( \begin{aligned} R.n \\ j \end{aligned} \right) \cdot \left\lbrace \begin{aligned} r \\ j \end{aligned} \right\rbrace \cdot j!
+E _ j(r, R.n) = \left( \begin{aligned}
+R.n \\
+j
+\end{aligned} \right) \cdot \left\lbrace \begin{aligned}
+r \\
+j
+\end{aligned} \right\rbrace \cdot j!
 $$
 
 其中，记号
 
 $$
-\left( \begin{aligned} x \\ y \end{aligned} \right) \quad \text{与} \quad \left\lbrace \begin{aligned} x \\ y \end{aligned} \right\rbrace
+\left( \begin{aligned}
+x \\
+y
+\end{aligned} \right) \quad \text{与} \quad \left\lbrace \begin{aligned}
+x \\
+y
+\end{aligned} \right\rbrace
 $$
 
 分别表示二项式系数与第二类 Stirling 数 [16]。首先，从可用的 $R.n$ 个数据项中选出 $j$ 个不同数据项共有
 
 $$
-\left( \begin{aligned} R.n \\ j \end{aligned} \right)
+\left( \begin{aligned}
+R.n \\
+j
+\end{aligned} \right)
 $$
 
 种方式。其次，将 $r$ 次访问划分为 $j$ 个分组（每个不同数据项对应一组）共有
 
 $$
-\left\lbrace \begin{aligned} r \\ j \end{aligned} \right\rbrace
+\left\lbrace \begin{aligned}
+r \\
+j
+\end{aligned} \right\rbrace
 $$
 
 种方式。最后，我们还必须考虑全部 $j!$ 种排列，才能得到等可能的结果。
@@ -342,7 +367,10 @@ $$
 知道了被触及的不同缓存行数量 $\mathbf{C}$ 之后，我们最终便可以计算缓存缺失次数。 $r$ 次访问分布在 $\mathbf{I}$ 个不同数据项上，每个数据项平均被触及 $r / \mathbf{I}$ 次。类比式 (8)，我们得到（记 $\mathcal{P} = \mathrm{r\verb0_0acc}(r, R, u)$）：
 
 $$
-\mathbf{M} _ i^{\mathrm{r}}(\mathrm{r\verb0_0acc}(r, R, u)) = \begin{cases} \mathbf{C} _ i(\mathcal{P}), & \text{if } \mathbf{C} _ i(\mathcal{P}) \le \verb0#0 _ i \\ \mathbf{C} _ i(\mathcal{P}) + \left( \frac{r}{\mathbf{I}(\mathcal{P})} - 1 \right) \cdot \left( \mathbf{C} _ i(\mathcal{P}) - \frac{\verb0#0 _ i}{\mathbf{C} _ i(\mathcal{P})} \cdot \verb0#0 _ i \right), & \text{if } \mathbf{C} _ i(\mathcal{P}) \gt \verb0#0 _ i. \end{cases} \qquad \text{(9)}
+\mathbf{M} _ i^{\mathrm{r}}(\mathrm{r\verb0_0acc}(r, R, u)) = \begin{cases}
+\mathbf{C} _ i(\mathcal{P}), & \text{if } \mathbf{C} _ i(\mathcal{P}) \le \verb0#0 _ i \\
+\mathbf{C} _ i(\mathcal{P}) + \left( \frac{r}{\mathbf{I}(\mathcal{P})} - 1 \right) \cdot \left( \mathbf{C} _ i(\mathcal{P}) - \frac{\verb0#0 _ i}{\mathbf{C} _ i(\mathcal{P})} \cdot \verb0#0 _ i \right), & \text{if } \mathbf{C} _ i(\mathcal{P}) \gt \verb0#0 _ i.
+\end{cases} \qquad \text{(9)}
 $$
 
 ### 4.6 交错多游标访问
@@ -358,13 +386,21 @@ $$
 我们在文献 [9] 中的详细分析导出了如下公式：
 
 $$
-\vec{\mathbf{M}} _ i(\mathrm{nest}(R, m, \mathrm{T}([r,] R _ j, u), O, D)) = \begin{cases} \vec{\mathbf{M}} _ i(\mathrm{T}'([m \cdot r,] R, u)) + \vec{\mathbf{X}} _ i, & \text{if } \mathrm{T} = \mathrm{s\verb0_0tra}^x \land R.w - u \lt B _ i \land m \cdot \left\lceil \frac{u}{B _ i} \right\rceil \gt \verb0#0 _ i \\ \vec{\mathbf{M}} _ i(\mathrm{T}'([m \cdot r,] R, u)), & \text{else} \end{cases} \qquad \text{(10)}
+\vec{\mathbf{M}} _ i(\mathrm{nest}(R, m, \mathrm{T}([r,] R _ j, u), O, D)) = \begin{cases}
+\vec{\mathbf{M}} _ i(\mathrm{T}'([m \cdot r,] R, u)) + \vec{\mathbf{X}} _ i, & \text{if } \mathrm{T} = \mathrm{s\verb0_0tra}^x \land R.w - u \lt B _ i \land m \cdot \left\lceil \frac{u}{B _ i} \right\rceil \gt \verb0#0 _ i \\
+\vec{\mathbf{M}} _ i(\mathrm{T}'([m \cdot r,] R, u)), & \text{else}
+\end{cases} \qquad \text{(10)}
 $$
 
 其中
 
 $$
-\mathrm{T}' = \begin{cases} \mathrm{s\verb0_0tra}^x, & \text{if } \mathrm{T} \in \lbrace \mathrm{r\verb0_0acc}, \mathrm{r\verb0_0tra} \rbrace \land O = \mathrm{seq} \land k = 1 \\ \mathrm{r\verb0_0tra}, & \text{if } \mathrm{T} = \mathrm{s\verb0_0tra}^x \land O = \mathrm{ran} \land R.w - u \gt B _ i \\ \mathrm{s\verb0_0tra}^{\mathrm{r}}, & \text{if } \mathrm{T} = \mathrm{s\verb0_0tra}^{\mathrm{s}} \land O = \mathrm{ran} \land R.w - u \le B _ i \\ \mathrm{T}, & \text{else.} \end{cases}
+\mathrm{T}' = \begin{cases}
+\mathrm{s\verb0_0tra}^x, & \text{if } \mathrm{T} \in \lbrace \mathrm{r\verb0_0acc}, \mathrm{r\verb0_0tra} \rbrace \land O = \mathrm{seq} \land k = 1 \\
+\mathrm{r\verb0_0tra}, & \text{if } \mathrm{T} = \mathrm{s\verb0_0tra}^x \land O = \mathrm{ran} \land R.w - u \gt B _ i \\
+\mathrm{s\verb0_0tra}^{\mathrm{r}}, & \text{if } \mathrm{T} = \mathrm{s\verb0_0tra}^{\mathrm{s}} \land O = \mathrm{ran} \land R.w - u \le B _ i \\
+\mathrm{T}, & \text{else.}
+\end{cases}
 $$
 
 $$
@@ -372,7 +408,11 @@ $$
 $$
 
 $$
-h _ i' = \begin{cases} 0, & \text{if } O = \mathrm{seq} \land D = \mathrm{uni} \\ h _ i, & \text{if } O = \mathrm{seq} \land D = \mathrm{bi} \\ \frac{h _ i}{m} \cdot h _ i, & \text{if } O = \mathrm{ran} \end{cases}
+h _ i' = \begin{cases}
+0, & \text{if } O = \mathrm{seq} \land D = \mathrm{uni} \\
+h _ i, & \text{if } O = \mathrm{seq} \land D = \mathrm{bi} \\
+\frac{h _ i}{m} \cdot h _ i, & \text{if } O = \mathrm{ran}
+\end{cases}
 $$
 
 换言之，交错多游标访问模式引发的缓存缺失次数至少与同一数据区域上某种简单遍历模式相同；然而，即使局部模式原本预期产生顺序缺失，它仍可能引发随机缺失。此外，若跨区域遍历所需的缓存行数超出可用数量，还将产生 $\mathbf{X}^{\mathrm{r}} = (k - 1) \cdot (m - h _ i')$ 次额外的随机缺失。
@@ -388,7 +428,11 @@ $$
 为对此效应建模，我们需要考虑缓存的内容或状态。我们将缓存的状态描述为一个由有序对 $\langle R, \rho \rangle \in \mathbb{D} \times ]0, 1]$ 组成的集合 $\mathbf{S}$，指明每个数据区域 $R$ 在缓存中可用的比例 $\rho$。为方便起见，我们省略完全未缓存在其中的数据区域，即 $\rho = 0$ 的区域。为了在计算模式 $\mathcal{P} = \mathrm{T}([..,] R[, ..]) \in \mathbb{P}$ 的缓存缺失时恰当考虑缓存的初始状态，我们定义
 
 $$
-\vec{\mathbf{M}} _ i(\mathbf{S} _ i, \mathcal{P}) = \begin{cases} \langle 0, 0 \rangle, & \text{if } \langle R, 1 \rangle \in \mathbf{S} _ i \\ \vec{\mathbf{M}} _ i(\mathcal{P}) - \left\langle 0, \frac{\rho \cdot \lvert R \rvert _ {B _ i}}{\vec{\mathbf{M}} _ i(\mathcal{P})} \cdot \rho \cdot \lvert R \rvert _ {B _ i} \right\rangle, & \text{if } \mathrm{T} \in \lbrace \mathrm{r\verb0_0tra}, \mathrm{rr\verb0_0tra}, \mathrm{r\verb0_0acc} \rbrace \land \exists \rho \in ]0, 1[ : \langle R, \rho \rangle \in \mathbf{S} _ i \\ \vec{\mathbf{M}} _ i(\mathcal{P}), & \text{else} \end{cases} \qquad \text{(11)}
+\vec{\mathbf{M}} _ i(\mathbf{S} _ i, \mathcal{P}) = \begin{cases}
+\langle 0, 0 \rangle, & \text{if } \langle R, 1 \rangle \in \mathbf{S} _ i \\
+\vec{\mathbf{M}} _ i(\mathcal{P}) - \left\langle 0, \frac{\rho \cdot \lvert R \rvert _ {B _ i}}{\vec{\mathbf{M}} _ i(\mathcal{P})} \cdot \rho \cdot \lvert R \rvert _ {B _ i} \right\rangle, & \text{if } \mathrm{T} \in \lbrace \mathrm{r\verb0_0tra}, \mathrm{rr\verb0_0tra}, \mathrm{r\verb0_0acc} \rbrace \land \exists \rho \in ]0, 1[ : \langle R, \rho \rangle \in \mathbf{S} _ i \\
+\vec{\mathbf{M}} _ i(\mathcal{P}), & \text{else}
+\end{cases} \qquad \text{(11)}
 $$
 
 其中 $\vec{\mathbf{M}} _ i(\mathcal{P})$ 由式 (3) 至式 (10) 定义。如果 $R$ 已全部位于缓存中，则执行 $\mathcal{P}$ 期间不会发生任何缓存缺失。如果只有一部分 $R$ 位于缓存中，则随机模式有一定概率可以（部分）受益于这部分缓存数据。然而，顺序模式只有在这部分数据恰好构成 $R$ 的“头部”时才能受益；由于我们并不知道这一点是否成立，因此假设顺序模式只有在 $R$ 全部位于缓存中时才能受益。为方便起见，我们记 $\vec{\mathbf{M}} _ i(\emptyset, \mathcal{P}) = \vec{\mathbf{M}} _ i(\mathcal{P}) \quad \forall \mathcal{P} \in \mathbb{P}$。
@@ -417,7 +461,10 @@ $$
 设 $\mathcal{P} = \mathrm{T}([..,] R, u) \in \mathbb{P} _ {\mathrm{b}}$ 且 $\mathcal{P} _ 1, \ldots, \mathcal{P} _ p \in \mathbb{P}$（ $p \gt 1$）：
 
 $$
-\mathbf{F} _ i(\mathcal{P}) = \begin{cases} 1, & \text{if } \mathrm{T} = \mathrm{s\verb0_0tra}^x \lor (\mathrm{T} = \mathrm{r\verb0_0tra} \land R.w - u \ge B _ i) \\ \lvert R \rvert _ {B _ i}, & \text{else,} \end{cases}
+\mathbf{F} _ i(\mathcal{P}) = \begin{cases}
+1, & \text{if } \mathrm{T} = \mathrm{s\verb0_0tra}^x \lor (\mathrm{T} = \mathrm{r\verb0_0tra} \land R.w - u \ge B _ i) \\
+\lvert R \rvert _ {B _ i}, & \text{else,}
+\end{cases}
 $$
 
 $$
