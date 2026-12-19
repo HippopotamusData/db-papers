@@ -138,21 +138,21 @@ $$
 
 对于我们在图 2 中的超图，若 $S=\lbrace R _ 4,R _ 5,R _ 6\rbrace$，我们有 $\bar{\min}(S)=\lbrace R _ 5,R _ 6\rbrace$。
 
-我们把未被包含的超边集合定义为 $E$ 的最小子集 $E ↓$，使得对于所有 $(u,v)\in E$，均存在超边 $(u',v')\in E ↓$ 满足 $u'\subseteq u$ 且 $v'\subseteq v$。此外，我们确保超节点中的节点都不属于集合 $X$；在考虑邻域时应排除 $X$。因此，我们针对给定的 $S$ 和 $X$ 定义一个包含值得关注的超节点的集合。这个定义分两步进行：首先，把可能值得关注的超节点收集到集合 $E ↓^0(S,X)$；然后将该集合最小化，以去除被包含的超节点。这一步得到算法使用的 $E ↓(S,X)$。
+我们把未被包含的超边集合定义为 $E$ 的最小子集 $E ↓$，使得对于所有 $(u,v)\in E$，均存在超边 $(u',v')\in E ↓$ 满足 $u'\subseteq u$ 且 $v'\subseteq v$。此外，我们确保超节点中的节点都不属于集合 $X$；在考虑邻域时应排除 $X$。因此，我们针对给定的 $S$ 和 $X$ 定义一个包含值得关注的超节点的集合。这个定义分两步进行：首先，把可能值得关注的超节点收集到集合 $E ↓'(S,X)$；然后将该集合最小化，以去除被包含的超节点。这一步得到算法使用的 $E ↓(S,X)$。
 
 $$
-E ↓^0(S,X)=\lbrace v\mid (u,v)\in E,\ u\subseteq S,\ v\cap S=\varnothing,\ v\cap X=\varnothing\rbrace .
+E ↓'(S,X)=\lbrace v\mid (u,v)\in E,\ u\subseteq S,\ v\cap S=\varnothing,\ v\cap X=\varnothing\rbrace .
 $$
 
-定义 $E ↓(S,X)$ 为最小超节点集合，使得对于每个 $v\in E ↓^0(S,X)$，都存在 $E ↓(S,X)$ 中的超节点 $v'$ 满足 $v'\subseteq v$。注意，除连通性之外，我们检验的恰好是定义 4 中的条件。对于我们在图 2 中的超图，当 $X=S=\lbrace R _ 1,R _ 2,R _ 3\rbrace$ 时，我们有 $E ↓(S,X)=\lbrace \lbrace R _ 4,R _ 5,R _ 6\rbrace \rbrace$。
+定义 $E ↓(S,X)$ 为最小超节点集合，使得对于每个 $v\in E ↓'(S,X)$，都存在 $E ↓(S,X)$ 中的超节点 $v'$ 满足 $v'\subseteq v$。注意，除连通性之外，我们检验的恰好是定义 4 中的条件。对于我们在图 2 中的超图，当 $X=S=\lbrace R _ 1,R _ 2,R _ 3\rbrace$ 时，我们有 $E ↓(S,X)=\lbrace \lbrace R _ 4,R _ 5,R _ 6\rbrace \rbrace$。
 
 现在，我们可以在给定排除节点集 $X$ 的情况下，定义超节点 $S$ 的邻域：
 
 $$
-N(S,X)=\bigcup _ {v\in E↓(S,X)}\min(v).\qquad\text{(1)}
+\mathcal{N}(S,X)=\bigcup _ {v\in E↓(S,X)}\min(v).\qquad\text{(1)}
 $$
 
-对于我们在图 2 中的超图，当 $X=S=\lbrace R _ 1,R _ 2,R _ 3\rbrace$ 时，我们有 $N(S,X)=\lbrace R _ 4\rbrace$。假设集合使用位向量表示，就可以自底向上高效计算邻域。
+对于我们在图 2 中的超图，当 $X=S=\lbrace R _ 1,R _ 2,R _ 3\rbrace$ 时，我们有 $\mathcal{N}(S,X)=\lbrace R _ 4\rbrace$。假设集合使用位向量表示，就可以自底向上高效计算邻域。
 
 ## 3. 算法
 
@@ -179,7 +179,7 @@ for each v ∈ V // 初始化 dpTable
     dpTable[{v}] = plan for v
 for each v ∈ V descending according to ≺
     EmitCsg({v}) // 处理单元素集合
-    EnumerateCsgRec({v}, Bv) // 扩展单元素集合
+    EnumerateCsgRec({v}, ℬv) // 扩展单元素集合
 return dpTable[V]
 ```
 
@@ -191,23 +191,25 @@ return dpTable[V]
 
 ```text
 EnumerateCsgRec(S1, X)
-for each N ⊆ N(S1, X): N ≠ ∅
+for each N ⊆ 𝒩(S1, X): N ≠ ∅
     if dpTable[S1 ∪ N] ≠ ∅
         EmitCsg(S1 ∪ N)
-for each N ⊆ N(S1, X): N ≠ ∅
-    EnumerateCsgRec(S1 ∪ N, X ∪ N(S1, X))
+for each N ⊆ 𝒩(S1, X): N ≠ ∅
+    EnumerateCsgRec(S1 ∪ N, X ∪ 𝒩(S1, X))
 ```
+
+> 译注：本节和第 3.4 节的正文均写“非空真子集”，但两处伪代码都使用 ⊆，只排除空集，允许取整个邻域。步骤 12 和 21 的示例都取了整个单元素邻域。
 
 来看步骤 12。这次调用由 `Solve` 产生， $S _ 1=\lbrace R _ 2\rbrace$。邻域只包含 $\lbrace R _ 3\rbrace$，因为 $R _ 1$ 在 $X$ 中（ $R _ 4,R _ 5,R _ 6$ 虽然也不在 $X$ 中，但不可达）。`EnumerateCsgRec` 首先调用 `EmitCsg`，后者创建可连接的补集（步骤 13）。随后它测试 $\lbrace R _ 2,R _ 3\rbrace$ 的连通性。相应的 `dpTable` 条目已在步骤 13 中生成。因此测试成功，递归调用 `EnumerateCsgRec` 进一步处理 $\lbrace R _ 2,R _ 3\rbrace$（步骤 14）。此时扩展停止，因为 $R _ 1\in X$， $\lbrace R _ 2,R _ 3\rbrace$ 的邻域为空。
 
 ### 3.3 EmitCsg
 
-`EmitCsg` 的参数是 $V$ 的一个非空真子集 $S _ 1$，它诱导一个连通子图。该函数负责生成所有 $S _ 2$ 的种子，使 $(S _ 1,S _ 2)$ 成为 csg-cmp 对。不出所料，种子取自 $S _ 1$ 的邻域。所有排在 $S _ 1$ 最小元素之前的节点（由集合 $B _ {\min(S _ 1)}$ 表示）都从邻域中移除，以避免重复枚举 [17]。由于邻域还包含超边 $(u,v)$ 中的 $\min(v)$，且可能有 $|v|\gt 1$，不能保证 $S _ 1$ 与 $v$ 相连。为了避免产生错误的 csg-cmp 对，`EmitCsg` 会检查连通性。不过，每个单独的邻居都可能扩展为 $S _ 1$ 的有效补集 $S _ 2$。因此，在调用执行这种扩展的 `EnumerateCmpRec` 前，无需做这个测试。伪代码如下：
+`EmitCsg` 的参数是 $V$ 的一个非空真子集 $S _ 1$，它诱导一个连通子图。该函数负责生成所有 $S _ 2$ 的种子，使 $(S _ 1,S _ 2)$ 成为 csg-cmp 对。不出所料，种子取自 $S _ 1$ 的邻域。所有排在 $S _ 1$ 最小元素之前的节点（由集合 $\mathcal{B} _ {\min(S _ 1)}$ 表示）都从邻域中移除，以避免重复枚举 [17]。由于邻域还包含超边 $(u,v)$ 中的 $\min(v)$，且可能有 $|v|\gt 1$，不能保证 $S _ 1$ 与 $v$ 相连。为了避免产生错误的 csg-cmp 对，`EmitCsg` 会检查连通性。不过，每个单独的邻居都可能扩展为 $S _ 1$ 的有效补集 $S _ 2$。因此，在调用执行这种扩展的 `EnumerateCmpRec` 前，无需做这个测试。伪代码如下：
 
 ```text
 EmitCsg(S1)
-X = S1 ∪ Bmin(S1)
-N = N(S1, X)
+X = S1 ∪ ℬmin(S1)
+N = 𝒩(S1, X)
 for each v ∈ N descending according to ≺
     S2 = {v}
     if ∃(u, v) ∈ E: u ⊆ S1 ∧ v ⊆ S2
@@ -215,7 +217,7 @@ for each v ∈ N descending according to ≺
     EnumerateCmpRec(S1, S2, X)
 ```
 
-来看步骤 20。当前集合是 $S _ 1=\lbrace R _ 1,R _ 2,R _ 3\rbrace$，邻域为 $N=\lbrace R _ 4\rbrace$。由于没有连接这两个集合的超边，因此不调用 `EmitCsgCmp`。不过， $\lbrace R _ 4\rbrace$ 可以扩展为有效补集，即 $\lbrace R _ 4,R _ 5,R _ 6\rbrace$。在步骤 21 中调用 `EnumerateCmpRec`，任务就是正确地扩展补集种子。
+来看步骤 20。当前集合是 $S _ 1=\lbrace R _ 1,R _ 2,R _ 3\rbrace$，邻域为 $\mathcal{N}=\lbrace R _ 4\rbrace$。由于没有连接这两个集合的超边，因此不调用 `EmitCsgCmp`。不过， $\lbrace R _ 4\rbrace$ 可以扩展为有效补集，即 $\lbrace R _ 4,R _ 5,R _ 6\rbrace$。在步骤 21 中调用 `EnumerateCmpRec`，任务就是正确地扩展补集种子。
 
 ![图2超图上的26个遍历步骤](assets/figure-3.png)
 
@@ -227,14 +229,16 @@ for each v ∈ N descending according to ≺
 
 ```text
 EnumerateCmpRec(S1, S2, X)
-for each N ⊆ N(S2, X): N ≠ ∅
+for each N ⊆ 𝒩(S2, X): N ≠ ∅
     if dpTable[S2 ∪ N] ≠ ∅ ∧
            ∃(u, v) ∈ E: u ⊆ S1 ∧ v ⊆ S2 ∪ N
         EmitCsgCmp(S1, S2 ∪ N)
-X = X ∪ N(S2, X)
-for each N ⊆ N(S2, X): N ≠ ∅
+X = X ∪ 𝒩(S2, X)
+for each N ⊆ 𝒩(S2, X): N ≠ ∅
     EnumerateCmpRec(S1, S2 ∪ N, X)
 ```
+
+> 译注：本节首句原文写作 `EnumerateCsgRec`，而本节标题和上述三参数伪代码均为 `EnumerateCmpRec`。
 
 再次来看步骤 21。参数为 $S _ 1=\lbrace R _ 1,R _ 2,R _ 3\rbrace$ 和 $S _ 2=\lbrace R _ 4\rbrace$。邻域只含关系 $R _ 5$。集合 $\lbrace R _ 4,R _ 5\rbrace$ 诱导连通子图，在步骤 6 中已经插入 `dpTable`。不过，没有超边将它连接到 $S _ 1$，所以不调用 `EmitCsgCmp`。接着是步骤 22 中的递归调用，此时 $S _ 2$ 变为 $\lbrace R _ 4,R _ 5\rbrace$，邻域为 $\lbrace R _ 6\rbrace$。集合 $\lbrace R _ 4,R _ 5,R _ 6\rbrace$ 诱导连通子图。通过查询 `dpTable` 进行的相应测试成功，因为对应条目已在步骤 7 中生成。测试的第二部分也成功，因为我们唯一真正的超边将这一集合与 $S _ 1$ 连接起来。因此，步骤 23 调用 `EmitCsgCmp`，生成包含所有关系的计划。
 

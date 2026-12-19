@@ -88,14 +88,14 @@ ADBV 提供灵活、易用的 SQL 接口，开发者只需付出很少工作即�
 8 array[e1,e2,e3,...,ek]::float[]);
 ```
 
-**查询。** 以下 SQL 语法展示如何查询非结构化数据。`unstructured data` 是原始对象，例如文本中的句子或图像 URL。非结构化数据通常存储在在线存储服务中，例如对象存储服务或 Azure Blob Storage，并通过 URL 引用。ADBV 可从 URL 读取对象，并用 `FEATURE_EXTRACT` 函数提取对应特征向量。`DISTANCE` 表示建表阶段定义的向量距离函数。
+**查询。** 以下 SQL 语法展示如何查询非结构化数据。`unstructured_data` 是原始对象，例如文本中的句子或图像 URL。非结构化数据通常存储在在线存储服务中，例如对象存储服务或 Azure Blob Storage，并通过 URL 引用。ADBV 可从 URL 读取对象，并用 `FEATURE_EXTRACT` 函数提取对应特征向量。`DISTANCE` 表示建表阶段定义的向量距离函数。
 
 ```sql
 1 SELECT *
 2 FROM table_name
 3 WHERE table_name.C1 = 'v1'
 4 ORDER BY DISTANCE(table_name.column_feature,
-5 FEATURE_EXTRACT('unstructured data'))
+5 FEATURE_EXTRACT('unstructured_data'))
 6 LIMIT k;
 ```
 
@@ -220,7 +220,7 @@ ADBV 构建在阿里巴巴 PB 级 OLAP 数据库系统 AnalyticDB [53] 之上。
 
 ### 4.2 Voronoi Graph Product Quantization
 
-**VGPQ 的主要思想。** 回顾一下，IVFPQ 通过 k-means 把向量聚成若干组，并用对应质心表征每个向量的 PQ 编码。在 VGPQ 中，我们在原始空间上用 IVFPQ 的这些质心构建 Voronoi 图，再依据以下启发式方法把每个 Voronoi 单元划分成多个子单元。为便于说明，以 C 表示质心，并交替使用“质心”和对应的 Voronoi 单元。对于图 6(a) 中的查询向量 q，应返回其 top-3 邻居，即红圈标出的三个点。由于没有先验知识，IVFPQ 必须遍历 C0（包含两个目标点）及其全部七个相邻单元，才能找到 C2 中的第三个目标点。
+**VGPQ 的主要思想。** 回顾一下，IVFPQ 通过 k-means 把向量聚成若干组，并用对应质心表征每个向量的 PQ 编码。到达的向量查询会被重定向到最相关的分组，并扫描其中的相关编码。在 VGPQ 中，我们在原始空间上用 IVFPQ 的这些质心构建 Voronoi 图，再依据以下启发式方法把每个 Voronoi 单元划分成多个子单元。为便于说明，以 C 表示质心，并交替使用“质心”和对应的 Voronoi 单元。对于图 6(a) 中的查询向量 q，应返回其 top-3 邻居，即红圈标出的三个点。由于没有先验知识，IVFPQ 必须遍历 C0（包含两个目标点）及其全部七个相邻单元，才能找到 C2 中的第三个目标点。
 
 为解决这一问题，我们在质心 C0（也称锚点质心）与所有相邻质心之间画线，并隐式标出每条线段的中点，如图 6(a) 所示。现在可以根据到七个中点的距离，分别把原单元 C0 划分成七个子单元。所有质心都用相同方式生成子单元。每个子单元记作 B<sub>i,j</sub>，其中 i、j 分别表示锚点质心 C<sub>i</sub> 和相邻质心 C<sub>j</sub>。查询 q 与子单元 B<sub>i,j</sub> 的距离记作 d(q, B<sub>i,j</sub>)，定义为 q 到 C<sub>i</sub> 和 C<sub>j</sub> 连线中点的距离。对于图 6(b) 中的查询向量 q，在这些子单元中，q 更接近线段 (C0, C2) 和 (C0, C3) 的中点。也就是说，只需访问 6 个子单元 B<sub>0,2</sub>、B<sub>2,0</sub>、B<sub>0,3</sub>、B<sub>3,0</sub>、B<sub>2,3</sub> 和 B<sub>3,2</sub>，即可为 q 找到足够多的真实最近邻。
 
@@ -230,7 +230,7 @@ ADBV 构建在阿里巴巴 PB 级 OLAP 数据库系统 AnalyticDB [53] 之上。
 
 **预处理。** 如算法 1 所示，VGPQ 索引通过三个步骤构建。首先，使用 k-means 聚类划分向量空间。其次，为每个质心选择邻居，并据此把每个单元划分成子单元。最后，把向量的 PQ 编码插入相应倒排文件（第 4.3 节）。为降低 Voronoi 图构建代价，我们只选择 top-b 最近质心来构建相应子单元。
 
-**算法 1：构建 VGPQ(D, k, b)**
+**算法 1：BUILD_VGPQ(D, k, b)**
 
 ```text
 输入：向量数据集 D = {v0, v1, ..., vn}，质心数 n_clusters，

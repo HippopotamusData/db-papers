@@ -111,7 +111,7 @@ X-Engine 区分写入过程中的长延迟磁盘 I/O 与低延迟主存访问，
 
 ### Flush 与 Compaction
 
-LSM-tree 依靠 flush 和 compaction 把可能挤爆主存的数据从 memtable 合并到磁盘，并让合并后的数据保持有序。immutable memtable 被 flush 到 Level 0；在此过程中，记录会排序并打包为有序字符串表（sorted sequence table，SST）[16]。每个 SST 占据互不重叠的键范围，因此一个 level 可以包含多个 SST。当 Level i 中的 SST 总量达到阈值时，会与 Level i+1 中键范围重叠的 SST 合并。某些系统称这一合并过程为 compaction，因为它还会清除被标记删除的记录。
+LSM-tree 依靠 flush 和 compaction 把可能挤爆主存的数据从 memtable 合并到磁盘，并让合并后的数据保持有序。immutable memtable 被 flush 到 Level 0；在此过程中，记录会排序并打包为有序序列表（sorted sequence table，SST）[16]。每个 SST 占据互不重叠的键范围，因此一个 level 可以包含多个 SST。当 Level i 中的 SST 总量达到阈值时，会与 Level i+1 中键范围重叠的 SST 合并。某些系统称这一合并过程为 compaction，因为它还会清除被标记删除的记录。
 
 原始 compaction 算法从两个 level 读取 SST，合并后再把结果写回 LSM-tree。它有几个缺点：消耗大量 CPU 和磁盘 I/O；同一记录会被多次读出和写回，造成写放大；即使被合并记录的值没有变化，也会令其缓存内容失效。
 
@@ -131,6 +131,8 @@ X-Engine 首先优化 immutable memtable 的 flush。对于 compaction，则采�
 | Cache | 用多种 cache 缓冲热点记录。 | 快速洋流 |
 | 增量缓存替换 | 在 compaction 期间逐步替换缓存数据。 | 快速洋流 |
 
+**优化汇总。** 表 1 按所针对的具体问题汇总了各项优化。下文介绍 X-Engine 的详细设计。
+
 ## 3. 详细设计
 
 本节先阐述 X-Engine 如何处理一个事务，再详细介绍第 2 节所示的关键组件，包括读路径、写路径、flush 和 compaction。
@@ -141,7 +143,7 @@ X-Engine 使用 MVCC 和两阶段锁（two-phase locking，2PL）提供快照隔
 
 ![图 3](assets/xengine-fig03-transaction-processing.png)
 
-图 3：X-Engine 的事务处理详细设计；左侧为数据流与控制流，右侧为四阶段流水线的并行执行。
+图 3：X-Engine 的事务处理详细设计。
 
 ### 3.1 读路径
 
@@ -153,7 +155,7 @@ X-Engine 使用 MVCC 和两阶段锁（two-phase locking，2PL）提供快照隔
 
 ![图 4](assets/xengine-fig04-extent-layout.png)
 
-图 4：extent 的布局，包括数据块、带版本的 schema 数据与块索引。
+图 4：extent 的布局。
 
 每个 extent 都保存带版本的 schema data，以加速数据定义语言（DDL）操作。向表中添加新列时，只需让带新版本的新 extent 遵循新 schema，无须修改已有 extent。查询读取使用不同 schema 版本的 extent 时，以最新 schema 为准，并为旧 schema 记录中的空属性填入默认值。这种快速 DDL 能力对在线电子商务业务十分重要，因为业务需求经常变化，数据库 schema 也需要随之调整。
 
@@ -163,7 +165,7 @@ X-Engine 使用 MVCC 和两阶段锁（two-phase locking，2PL）提供快照隔
 
 ![图 5](assets/xengine-fig05-cache-structure.png)
 
-图 5：缓存结构。row cache 服务点查询；table cache、Bloom filter、index block 和 block cache 支撑后续定位。
+图 5：缓存结构。
 
 row cache 只保留记录的最新版本，因为时间局部性使它最可能被访问。为此，flush 时会在 row cache 中以新版本替换旧版本，避免 flush 造成额外 cache miss。
 
@@ -199,9 +201,11 @@ LSM-tree 的 compaction 会在磁盘上合并大量 extent，往往成批驱逐�
 
 X-Engine 把同一记录的新版本沿竖直方向追加在原节点旁，形成新的链表。图 7 中，蓝色节点保存不同键的记录，黄色节点保存同一记录的多个版本。不同键以跳表组织，而每个键的多个版本放入链表。热点记录持续更新时，其对应链表会增长；新版本通常被新到事务引用，因此靠近唯一键跳表的最底层。图中版本 99 是最新版本。这一设计减少了扫描无关旧版本的开销。
 
+> **译注：**原文正文称保存多版本的节点为“黄色（yellow）”，但在图 7 实际配图中对应节点（version 99、version 98）为绿色。此处保留原文正文表述。
+
 ![图 7](assets/xengine-fig07-multiversion-memtables.png)
 
-图 7：多版本 memtable 的结构；不同键进入跳表，同一键的版本形成链表。
+图 7：多版本 memtable 的结构。
 
 #### 3.2.2 事务异步写
 
@@ -209,7 +213,7 @@ InnoDB 等存储引擎使用的传统“一线程一事务”方法在写效率�
 
 X-Engine 采用另一种方法，把写提交与对应事务解耦，并把写任务分组批处理。如图 3 所示，系统先把写任务分配到多个无锁写任务队列；随后大多数线程可异步返回，继续处理其他事务，每个队列只留下一个线程参与多阶段流水线中的写任务提交。这样，事务写入变成异步操作；在高度并发负载下，更多线程可用于处理并发事务产生的写任务。
 
-最佳队列数量受机器可用 I/O 带宽以及多个线程争用各无锁队列队首的程度限制。我们在 32 核机器上发现，每个队列 8 个线程就能饱和 I/O 带宽，继续增加线程反而会因争用而降低吞吐。完成解耦后，X-Engine 把同一队列中的写任务分组并批量处理。与单事务提交相比，批量提交能显著提高 I/O 效率和吞吐。下面进一步优化批处理效率。
+最佳队列数量受机器可用 I/O 带宽以及多个线程争用各无锁队列队首的程度限制。我们在 32 核机器上发现，每个队列 8 个线程就能饱和 I/O 带宽（第 4.1 节），继续为每个队列分配更多线程反而会因争用而降低吞吐。完成解耦后，X-Engine 把同一队列中的写任务分组并批量处理。与单事务提交相比，批量提交能显著提高 I/O 效率和吞吐。下面进一步优化批处理效率。
 
 #### 3.2.3 多阶段流水线
 
@@ -222,7 +226,7 @@ X-Engine 把写路径分成多个阶段。图 3 右半部分给出四阶段流�
 3. **写 memtable。** 多个线程并行把记录追加到 active memtable；该阶段只访问主存。发生故障后，所有这些写都可由 WAL 恢复。
 4. **提交（commit）。** 一个事务的全部任务完成后，由多个线程并行完成最终提交，并释放锁等事务资源。
 
-系统根据各阶段的特征独立调度线程，使阶段吞吐相互匹配，以最大化总吞吐。日志缓冲与 memtable 写访问主存中的不同数据结构，而日志刷盘访问磁盘；让这些阶段重叠可提高主存和磁盘利用率。
+系统根据各阶段的特征独立调度线程，使阶段吞吐相互匹配，以最大化总吞吐。尽管前三个阶段都属于内存密集型，但第一阶段和第二阶段访问主存中不同的数据结构，而第二阶段同时写磁盘。因此，将它们重叠执行可提高主存和磁盘利用率。
 
 X-Engine 还分别限制每个阶段的线程数。前两个阶段数据依赖很强，因此每个阶段只调度一个线程，例如图 3 中的线程 a；后两个阶段则分配多个线程并行处理，例如线程 b、c、d。所有线程都从各阶段拉取任务。前两个阶段采用抢占式拉取，只允许最先到达的线程处理；后续阶段天然易于并行，可由多个线程同时工作。
 
@@ -247,12 +251,12 @@ Compaction 包含昂贵的 merge。X-Engine 使用三项优化：数据复用、
 图 8 给出示例。Level 1 有三个待合并 extent，键范围分别为 [1, 35]、[80, 200] 和 [210, 280]；Level 2 有五个 extent，键范围分别为 [1, 30]、[50, 70]、[100, 130]、[150, 170]、[190, 205]。复用情况如下：
 
 - Level 1 的 extent [210, 280] 和 Level 2 的 extent [50, 70] 均可直接复用。
-- Level 1 的 extent [1, 35] 与 Level 2 的 extent [1, 30] 重叠，但前者只有 data block [1, 25] 与后者的 block 重叠，因此 data block [32, 35] 可直接复用。
+- Level 1 的 extent [1, 35] 与 Level 2 的 extent [1, 30] 重叠，但前者只有 data block [1, 25] 与后者的 block 重叠，因此可复用 data block [32, 35]。
 - Level 1 的 extent [80, 200] 与 Level 2 的多个 extent 重叠；它的第二个 data block 与 Level 2 的三个 extent 重叠。不过该 block 中键分布稀疏，[135, 180] 之间没有键，因此可将其拆成 [106, 135] 和 [180, 200]，分别与 Level 2 的 [100, 130]、[190, 205] 合并，而 extent [150, 170] 则直接复用。
 
 ![图 8](assets/xengine-fig08-data-reuse-compaction.png)
 
-图 8：compaction 期间数据复用示例；图例区分 extent、data block、merge、reuse、split 与 copy。
+图 8：compaction 期间数据复用的示例。
 
 **异步 I/O。** 在 extent 粒度上，一次 compaction 分成三个互不重叠的阶段：（1）从存储读取两个输入 extent；（2）合并；（3）把一个或多个合并后的 extent 写回存储。第一、三阶段是 I/O 阶段，第二阶段计算密集。X-Engine 在第一、三阶段提交异步 I/O 请求，并把第二阶段实现为第一阶段 I/O 的回调函数。多个 compaction 并行时，一个任务的第二阶段可与其他任务的 I/O 阶段重叠，从而隐藏 I/O。
 
@@ -292,11 +296,13 @@ X-Engine 采用基于规则的 compaction 调度。按操作层级分为四类�
 
 ### 4.2 电子商务事务
 
-图 9 展示电子商务负载的性能。首先使用 80% 点查询、11% 范围查询、6% 更新和 3% 插入的混合负载，图中记作 80:11:6:3。这最接近没有在线促销影响时阿里巴巴许多数据库的读密集负载。之后逐渐把读取（点查询与范围查询）的占比降到 42% 和 10%，同时保持更新与插入之间的比例，最终得到 42:10:32:16；该混合与“双十一”在线促销期间观察到的负载非常接近。
+图 9 展示电子商务负载的性能。首先使用 80% 点查询、11% 范围查询、6% 更新和 3% 插入的混合负载，图中记作 80:11:6:3。这最接近没有在线促销影响时阿里巴巴许多数据库的读密集负载。之后逐渐把读取（点查询与范围查询）的占比降到 42% 和 10%，同时保持更新和插入各自的百分比不变，最终得到 42:10:32:16；该混合与“双十一”在线促销期间观察到的负载非常接近。
+
+> 译注：原文称更新和插入各自的百分比不变，但图 9 中四组负载的更新和插入占比分别为 6% 和 3%、9% 和 4%、16% 和 8%、32% 和 16%。
 
 ![图 9](assets/xengine-fig09-ecommerce-workload-throughput.png)
 
-图 9：MySQL 使用三种存储引擎处理不同点查询、范围扫描、更新、插入比例时的吞吐；（a）InnoDB，（b）RocksDB，（c）X-Engine；三个子图 y 轴相同。
+图 9：MySQL 使用三种存储引擎处理电子商务工作负载（采用不同比例的点查询、范围扫描、更新与插入）时的吞吐；（a）InnoDB，（b）RocksDB，（c）X-Engine。这三幅图的 y 轴相同。
 
 在更偏读的混合负载中，InnoDB 比 RocksDB、X-Engine 更快也更稳定。LSM-tree 系统中的查找若未命中主存里的 memtable 和 cache，就要访问磁盘上的一个或多个 level，拉长响应时间并增加方差。凭借读路径的一系列优化，在这些读密集场景中，X-Engine 只比 InnoDB 慢不到 10%。在代表“双十一”负载的关键 42:10:32:16 场景中，X-Engine 的 QPS 非常稳定，平均分别比 InnoDB 和 RocksDB 高 44% 与 31%。
 
@@ -312,13 +318,13 @@ X-Engine 采用基于规则的 compaction 调度。按操作层级分为四类�
 
 ![图 10](assets/xengine-fig10-kv-throughput-response.png)
 
-图 10：通过键值接口访问存储引擎的吞吐和响应时间；put/get 吞吐单位为 Mops/s，响应时间单位为 µs。
+图 10：通过键值接口访问存储引擎的吞吐和响应时间；（a）Put（吞吐，Mops/s），（b）Get（吞吐，Mops/s），（c）Put（响应时间，µs），（d）Get（响应时间，µs）。
 
 为解释结果，图 11 进一步展示第 3.2.2 节的异步写、写任务队列和多阶段流水线的影响。在同为 8 个写任务队列时，异步写版本的峰值吞吐是同步写版本的 11 倍；把写任务队列从 1 个增加到 8 个，又让 X-Engine 提速 4 倍。只用 1 个任务队列时，流水线里只有一个线程，多阶段流水线实际上被禁用，没有阶段能并行执行。所有硬件线程都投入使用时吞吐最高，说明 X-Engine 能有效利用线程级并行性。
 
 ![图 11](assets/xengine-fig11-insert-write-path.png)
 
-图 11：在同步/异步写以及 1、4、8、16 个队列配置下，写路径优化前后的插入吞吐。
+图 11：写路径优化前后的插入吞吐。
 
 #### 4.3.2 通过 MySQL 运行 SQL 查询
 
@@ -336,7 +342,7 @@ X-Engine 采用基于规则的 compaction 调度。按操作层级分为四类�
 
 ![图 14](assets/xengine-fig14-range-lookup-throughput.png)
 
-图 14：随扫描记录数变化的范围查询吞吐。
+图 14：范围查询的吞吐。
 
 ### 4.4 泄洪问题
 
@@ -344,7 +350,7 @@ X-Engine 通过改善 compaction 性能帮助泄洪。图 15 使用 SysBench 的
 
 ![图 15](assets/xengine-fig15-fpga-compaction-throughput.png)
 
-图 15：compaction 使用 CPU 与 FPGA 时，MySQL（X-Engine）的吞吐。
+图 15：compaction 启用与未启用 FPGA 卸载时 MySQL（X-Engine）的吞吐。
 
 为评估 X-Engine 在 compaction 中复用数据的效率，实验准备两批记录，分别包含 5,000 万条和 5 亿条；所有键均匀随机分布。较小批次中不同键的比例从 70% 调到 99%，其余记录由同一键的不同版本构成。图 16 给出 RocksDB 和 X-Engine 合并这两批记录时的吞吐。当 90% 和 99% 的键互不相同时，X-Engine 分别快 2.99 倍和 19.83 倍。
 
@@ -352,13 +358,15 @@ X-Engine 通过改善 compaction 性能帮助泄洪。图 15 使用 SysBench 的
 
 ![图 16](assets/xengine-fig16-compaction-distinct-records.png)
 
-图 16：不同可复用记录百分比下的 compaction 吞吐，单位 GB/s。
+图 16：不同互不相同记录比例下的 compaction 吞吐。
+
+> **译注：**原文图 16 图注写为 `distinct records`（互不相同的记录），而图中横轴标签写为 `Percentage of reusable records.`（可复用记录百分比）。此处保留原文图注与图内各自表述。
 
 图 17 比较 X-Engine 在处理写比例较高的 42:10:32:16 电子商务负载时，启用和禁用增量缓存替换的 block cache 命中率。该优化显著降低命中率波动，并避免 QPS 偶发骤降约 36%。不过，compaction、flush 等操作仍会周期性驱逐缓存，损害命中率。
 
 ![图 17](assets/xengine-fig17-cache-hit-rates.png)
 
-图 17：处理电子商务负载时，X-Engine 在（a）未启用、（b）启用增量缓存替换情况下的 block cache 命中率和 QPS；两图坐标轴相同。
+图 17：处理电子商务工作负载时 X-Engine 的 block cache 命中率；（a）未启用增量缓存替换，（b）启用增量缓存替换。这两幅图共享相同的坐标轴。
 
 ### 4.5 快速洋流问题
 
@@ -368,13 +376,13 @@ X-Engine 通过改善 compaction 性能帮助泄洪。图 15 使用 SysBench 的
 
 ![图 18](assets/xengine-fig18-cache-skewed-lookups.png)
 
-图 18：偏斜点查询下 row cache 与 block cache 的影响；横轴为 Zipf 因子，曲线同时给出命中率与 QPS。
+图 18：偏斜查找下 row cache 与 block cache 的影响。
 
 ## 5. 相关工作
 
 存储引擎是所有 OLTP 数据库系统的关键组件。Amazon Aurora 存储引擎从 InnoDB 的一个分支发展而来，通过并行和异步写降低写延迟、提高写吞吐 [1, 33]；X-Engine 用多阶段流水线进一步推进这一设计原则。利用日志型结构也是优化写性能的有效途径 [23, 24, 30]。O’Neil 等人提出 LSM-tree [27]，后续大量工作继续改进其设计 [8, 19, 31]。Chandramouli 等人提出一种高度缓存优化的并发哈希索引，结合混合日志以支持快速原地更新 [5]。Dong 等人通过细致研究相关权衡，优化了 RocksDB 的空间放大 [9]。RocksDB 也使用独立的 WAL 写阶段 [13]，并支持 memtable 并发写 [12]。X-Engine 采用 LevelDB 的 memtable 思路 [16]，再以一系列优化实现高并发快速写，并显著降低 LSM-tree 的写放大。
 
-许多研究优化了 LSM-tree 系统中的记录合并。Jagadish 等人把一个 level 划分为多个 sub-level，并在 compaction 时将其一并合入下一层 [17]。Sears 等人让 LSM-tree 各层的合并以稳定方式逐步进行，减轻对读性能的负面影响 [31]。Raju 等人提出只在 guard 内部排序记录，guard 之间则允许无序 [28]。Teng 等人引入 compaction buffer 保存频繁访问的数据，减少 compaction 引发的缓存驱逐 [32]。Ren 等人针对图系统等半有序数据场景重新设计 data block index [29]。Dayan 等人对 tiering 与 leveling compaction 的代价建模，改进更新代价与点查询/空间代价之间的权衡 [8]。X-Engine 通过大范围数据复用避免大量不必要 merge，并提出把 compaction 卸载到 FPGA，实现硬件辅助加速。
+许多研究优化了 LSM-tree 系统中的记录合并。Jagadish 等人把一个 level 划分为多个 sub-level，并在 compaction 时将其一并合入下一层 [17]。Sears 等人让 LSM-tree 各层的合并以稳定方式逐步进行，减轻对读性能的负面影响 [31]。Raju 等人提出只在 guard 内部排序记录，guard 外部则允许无序 [28]。Teng 等人引入 compaction buffer 保存频繁访问的数据，减少 compaction 引发的缓存驱逐 [32]。Ren 等人针对图系统等半有序数据场景重新设计 data block index [29]。Dayan 等人对 tiering 与 leveling compaction 的代价建模，改进更新代价与点查询/空间代价之间的权衡 [8]。X-Engine 通过大范围数据复用避免大量不必要 merge，并提出把 compaction 卸载到 FPGA，实现硬件辅助加速。
 
 为实现高效读操作，研究者还优化了 LSM-tree 中多种数据结构，包括索引 [6, 15, 21, 22]、缓存 [2, 10, 23] 和过滤器 [7]。X-Engine 以分层方式综合使用这些结构，并把索引扩展到所有 extent。
 
