@@ -4,8 +4,8 @@
 
 ## 总览
 
-- 论文记录：210
-- 已审阅译文：204
+- 论文记录：213
+- 已审阅译文：207
 - 译文草稿：0
 - 仅有原文：0
 - 已跳过：6
@@ -18,13 +18,13 @@
 | 基础与综述 (`foundations`) | 3 |
 | 算法与实现基础 (`implementation-foundations`) | 9 |
 | 系统架构 (`system-architecture`) | 29 |
-| 查询处理 (`query-processing`) | 77 |
+| 查询处理 (`query-processing`) | 79 |
 | 存储 (`storage`) | 27 |
 | 事务与并发控制 (`transactions`) | 12 |
 | 分布式数据库 (`distributed-databases`) | 11 |
 | 数据集成 (`data-integration`) | 2 |
 | 流处理 (`streaming`) | 9 |
-| 可靠性与测试 (`reliability-and-testing`) | 8 |
+| 可靠性与测试 (`reliability-and-testing`) | 9 |
 | 专用数据库 (`specialized-databases`) | 12 |
 | AI 与数据系统 (`ai-and-data`) | 11 |
 
@@ -86,7 +86,7 @@
 | [What Serverless Computing Is and Should Become: The Next Phase of Cloud Computing](papers/system-architecture/what-serverless-computing-is-and-should-become/translation.md) | 云原生 | 2021 | 4.0 | translated | [原文](papers/system-architecture/what-serverless-computing-is-and-should-become/source.pdf) | [官方链接](<https://dl.acm.org/doi/pdf/10.1145/3406011>) |
 | [Why We Created Yet Another Memory Framework: Understanding MGA’s Role in Next-Gen Database Systems](papers/system-architecture/managed-global-area-memory-framework-oracle/translation.md) | 数据库系统设计、查询执行 | 2026 | 3.0 | translated | [原文](papers/system-architecture/managed-global-area-memory-framework-oracle/source.pdf) | [官方链接](<https://www.vldb.org/pvldb/vol19/p4413-sitpal.pdf>) |
 
-### 查询处理 (`query-processing`，77 篇)
+### 查询处理 (`query-processing`，79 篇)
 
 | 论文 | 主题 | 年份 | 评分 | 阅读状态 | 原文 | 官方链接 |
 | --- | --- | ---: | ---: | --- | --- | --- |
@@ -119,6 +119,7 @@
 | [Everything You Always Wanted to Know About Compiled and Vectorized Queries But Were Afraid to Ask](papers/query-processing/compiled-and-vectorized-queries-afraid-to-ask/translation.md) | 查询编译 | 2018 | 3.5 | translated | [原文](papers/query-processing/compiled-and-vectorized-queries-afraid-to-ask/source.pdf) | [官方链接](<https://www.vldb.org/pvldb/vol11/p2209-kersten.pdf>) |
 | [Exploiting Upper and Lower Bounds in Top-Down Query Optimization](papers/query-processing/exploiting-upper-lower-bounds-top-down-query-optimization/translation.md) | 查询优化 | 2001 | 3.0 | translated | [原文](papers/query-processing/exploiting-upper-lower-bounds-top-down-query-optimization/source.pdf) | [官方链接](<https://doi.org/10.1109/IDEAS.2001.938068>) |
 | [Generating code for holistic query evaluation](papers/query-processing/generating-code-holistic-query-evaluation/translation.md) | 查询编译 | 2010 | 3.5 | translated | [原文](papers/query-processing/generating-code-holistic-query-evaluation/source.pdf) | [官方链接](<https://doi.org/10.1109/ICDE.2010.5447892>) |
+| [Generic Database Cost Models for Hierarchical Memory Systems](papers/query-processing/generic-database-cost-models-hierarchical-memory-systems/translation.md) | 查询优化、查询执行、分析型数据库 | 2002 | 4.0 | translated | [原文](papers/query-processing/generic-database-cost-models-hierarchical-memory-systems/source.pdf) | [官方链接](<https://www.vldb.org/conf/2002/S06P03.pdf>) |
 | [Grouping, Subsumption, and Disjunctive Join Optimizations in Oracle](papers/query-processing/grouping-subsumption-disjunctive-join-optimizations-oracle/translation.md) | 查询优化、查询执行 | 2024 | 3.0 | translated | [原文](papers/query-processing/grouping-subsumption-disjunctive-join-optimizations-oracle/source.pdf) | [官方链接](<https://www.vldb.org/pvldb/vol17/p4200-pasupuleti.pdf>) |
 | [Handling Data Skew in Parallel Joins in Shared-Nothing Systems](papers/query-processing/handling-data-skew-parallel-joins-shared-nothing-systems/translation.md) | 查询执行 | 2008 | 4.0 | translated | [原文](papers/query-processing/handling-data-skew-parallel-joins-shared-nothing-systems/source.pdf) | [官方链接](<https://doi.org/10.1145/1376616.1376720>) |
 | [How Good are Learned Cost Models, Really? Insights from Query Optimization Tasks](papers/query-processing/how-good-are-learned-cost-models-really/translation.md) | 查询优化、AI 优化数据库 | 2025 | 3.0 | translated | [原文](papers/query-processing/how-good-are-learned-cost-models-really/source.pdf) | [官方链接](<https://doi.org/10.1145/3725309>) |
@@ -156,6 +157,7 @@
 | [Runtime Code Generation in Cloudera Impala](papers/query-processing/runtime-code-generation-cloudera-impala/translation.md) | 查询编译 | 2014 | 3.5 | translated | [原文](papers/query-processing/runtime-code-generation-cloudera-impala/source.pdf) | [官方链接](<http://sites.computer.org/debull/A14mar/p31.pdf>) |
 | [SAHA: A String Adaptive Hash Table for Analytical Databases](papers/query-processing/saha-string-adaptive-hash-table-analytical-databases/translation.md) | 向量化执行 | 2020 | 3.0 | translated | [原文](papers/query-processing/saha-string-adaptive-hash-table-analytical-databases/source.pdf) | [官方链接](<https://www.mdpi.com/2076-3417/10/6/1915>) |
 | [Spark SQL: Relational Data Processing in Spark](papers/query-processing/spark-sql-relational-data-processing-in-spark/translation.md) | 查询执行 | 2015 | 5.0 | translated | [原文](papers/query-processing/spark-sql-relational-data-processing-in-spark/source.pdf) | [官方链接](<https://cs.stanford.edu/~matei/papers/2015/sigmod_spark_sql.pdf>) |
+| [Statistics on Views](papers/query-processing/statistics-on-views/translation.md) | 查询优化、基数估计 | 2003 | 3.5 | translated | [原文](papers/query-processing/statistics-on-views/source.pdf) | [官方链接](<https://www.vldb.org/conf/2003/papers/S28P03.pdf>) |
 | [The Cascades Framework for Query Optimization](papers/query-processing/cascades-framework-query-optimization/translation.md) | 查询优化 | 1995 | 5.0 | translated | [原文](papers/query-processing/cascades-framework-query-optimization/source.pdf) | [官方链接](<https://www.sigmod.org/publications/dblp/db/journals/debu/Graefe95a.html>) |
 | [The Complete Story of Joins (in HyPer)](papers/query-processing/complete-story-of-joins-hyper/translation.md) | 查询优化 | 2017 | 3.5 | translated | [原文](papers/query-processing/complete-story-of-joins-hyper/source.pdf) | [官方链接](<http://btw2017.informatik.uni-stuttgart.de/slidesandpapers/F1-10-37/paper_web.pdf>) |
 | [The MemSQL Query Optimizer: A modern optimizer for real-time analytics in a distributed database](papers/query-processing/memsql-query-optimizer/translation.md) | 查询优化 | 2016 | 3.5 | translated | [原文](papers/query-processing/memsql-query-optimizer/source.pdf) | [官方链接](<http://www.vldb.org/pvldb/vol9/p1401-chen.pdf>) |
@@ -254,11 +256,12 @@
 | [The CQL Continuous Query Language: Semantic Foundations and Query Execution](papers/streaming/cql-continuous-query-language/translation.md) | 流处理 | 2006 | 4.5 | translated | [原文](papers/streaming/cql-continuous-query-language/source.pdf) | [官方链接](<https://cs.stanford.edu/people/widom/pubs.html>) |
 | [The Dataflow Model: A Practical Approach to Balancing Correctness, Latency, and Cost in Massive-Scale, Unbounded, Out-of-Order Data Processing](papers/streaming/dataflow-model-balancing-correctness-latency-cost/translation.md) | 流处理 | 2015 | 5.0 | translated | [原文](papers/streaming/dataflow-model-balancing-correctness-latency-cost/source.pdf) | [官方链接](<https://www.vldb.org/pvldb/vol8/p1792-Akidau.pdf>) |
 
-### 可靠性与测试 (`reliability-and-testing`，8 篇)
+### 可靠性与测试 (`reliability-and-testing`，9 篇)
 
 | 论文 | 主题 | 年份 | 评分 | 阅读状态 | 原文 | 官方链接 |
 | --- | --- | ---: | ---: | --- | --- | --- |
 | [Automated SQL Query Generation for Systematic Testing of Database Engines](papers/reliability-and-testing/automated-sql-query-generation-systematic-testing-database-engines/translation.md) | 数据库测试 | 2010 | 3.0 | translated | [原文](papers/reliability-and-testing/automated-sql-query-generation-systematic-testing-database-engines/source.pdf) | [官方链接](<https://doi.org/10.1145/1858996.1859063>) |
+| [CERT: Finding Performance Issues in Database Systems Through the Lens of Cardinality Estimation](papers/reliability-and-testing/cert-finding-performance-issues-cardinality-estimation/translation.md) | 查询优化、数据库测试、基数估计 | 2024 | 3.5 | translated | [原文](papers/reliability-and-testing/cert-finding-performance-issues-cardinality-estimation/source.pdf) | [官方链接](<https://arxiv.org/abs/2306.00355>) |
 | [Detecting Optimization Bugs in Database Engines via Non-Optimizing Reference Engine Construction](papers/reliability-and-testing/detecting-optimization-bugs-non-optimizing-reference-engine/translation.md) | 数据库测试 | 2020 | 4.5 | translated | [原文](papers/reliability-and-testing/detecting-optimization-bugs-non-optimizing-reference-engine/source.pdf) | [官方链接](<https://arxiv.org/abs/2007.08292>) |
 | [Finding Bugs in Database Systems via Query Partitioning](papers/reliability-and-testing/finding-bugs-database-systems-query-partitioning/translation.md) | 数据库测试 | 2020 | 4.0 | translated | [原文](papers/reliability-and-testing/finding-bugs-database-systems-query-partitioning/source.pdf) | [官方链接](<https://manuelrigger.at/preprints/TLP.pdf>) |
 | [Keep It Simple: Testing Databases via Differential Query Plans](papers/reliability-and-testing/keep-it-simple-testing-databases-differential-query-plans/translation.md) | 数据库测试 | 2024 | 3.5 | translated | [原文](papers/reliability-and-testing/keep-it-simple-testing-databases-differential-query-plans/source.pdf) | [官方链接](<https://bajinsheng.github.io/assets/pdf/dqp_sigmod24.pdf>) |
@@ -304,5 +307,5 @@
 
 | 字段 | 已确认 | 待补证据 |
 | --- | ---: | ---: |
-| 作者 | 210 | 0 |
-| 发表年份 | 210 | 0 |
+| 作者 | 213 | 0 |
+| 发表年份 | 213 | 0 |

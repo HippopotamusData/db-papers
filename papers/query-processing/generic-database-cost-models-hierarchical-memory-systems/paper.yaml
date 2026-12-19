@@ -1,0 +1,20 @@
+title: Generic Database Cost Models for Hierarchical Memory Systems
+title_zh: 面向分层存储系统的通用数据库代价模型
+authors:
+  - Stefan Manegold
+  - Peter Boncz
+  - Martin L. Kersten
+year: 2002
+source_url: https://www.vldb.org/conf/2002/S06P03.pdf
+topics:
+  - query-optimization
+  - query-execution
+  - analytical-database
+reading_status: translated
+rating:
+  score: 4.0
+  influence_breadth: 4
+  technical_value: 4
+  practical_diffusion: 3
+  durability: 4
+  reader_payoff: 4
