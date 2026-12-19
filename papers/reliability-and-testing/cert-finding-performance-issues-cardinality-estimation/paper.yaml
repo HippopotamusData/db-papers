@@ -1,0 +1,12 @@
+title: 'CERT: Finding Performance Issues in Database Systems Through the Lens of Cardinality Estimation'
+title_zh: CERT：通过基数估计发现数据库系统性能问题
+authors:
+  - Jinsheng Ba
+  - Manuel Rigger
+year: 2024
+source_url: https://arxiv.org/abs/2306.00355
+topics:
+  - query-optimization
+  - database-testing
+  - cardinality-estimation
+reading_status: source_only
