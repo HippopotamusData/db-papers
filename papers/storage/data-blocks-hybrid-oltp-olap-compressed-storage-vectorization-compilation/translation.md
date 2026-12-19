@@ -56,9 +56,13 @@ Harald Lang¹，Tobias Mühlbauer¹，Florian Funke²,*，Peter Boncz³,*，Thom
 
 为加速 Data Block 扫描，我们提出 Small Materialized Aggregates [23] 的一种新型“位置式”变体 Positional SMA。PSMA 是一种轻量索引，即使块无法依据最小值/最大值完全跳过，也可以缩小块内扫描范围。
 
-![子图 (a)：每个块中的每一列都选择最优压缩技术。](assets/figure-02a-compression-techniques.png)
+![图 2(a)：各块各列的最优压缩技术选择示意](assets/figure-02a-compression-techniques.png)
 
-![子图 (b)：Data Blocks 不仅存储属性的最小值和最大值以跳过整个块，还存储称为 Positional SMA（PSMA）的轻量索引，按属性缩小扫描范围。](assets/figure-02b-positional-sma-overview.png)
+**子图 (a)：为每个块中的每一列选择最优压缩技术。**
+
+![图 2(b)：压缩 Data Block 与 Positional SMA（PSMA）示意](assets/figure-02b-positional-sma-overview.png)
+
+**子图 (b)：Data Blocks 不仅存储属性的最小值和最大值以跳过整个块，还存储称为 Positional SMA（PSMA）的轻量索引，按属性缩小扫描范围。**
 
 **图 2：压缩 Data Blocks 概览。**
 
@@ -72,9 +76,9 @@ Harald Lang¹，Tobias Mühlbauer¹，Florian Funke²,*，Peter Boncz³,*，Thom
 
 近年关于高级 bit-packing [22, 13] 及其 SIMD 实现 [27] 的研究强调早期过滤收益，但往往忽略 bit-unpacking 的高逐元组成本，或把这类格式定位为辅助存储结构。本文选择字节对齐存储，主要是为了避免这一惩罚，使早期过滤能在更广泛的查询负载中受益。
 
-Vectorwise [39] 提出把数据 chunk 解压到 CPU cache 中并在缓存中处理。Vectorwise 不在扫描中做早期过滤，而是完全解压所有扫描列范围，因为它认为位置式解压过于低效。HyPer 的高效位置访问则允许在中等选择性场景下也受益于扫描内部 SARGable 谓词的早期求值。取决于选择性，HyPer 的早期过滤可比 Vectorwise 快数倍；代价是字节对齐压缩平均增加不超过 1.25 倍空间。
+Vectorwise [39] 提出把数据 chunk 解压到 CPU cache 中并在缓存中处理。Vectorwise 不在扫描中做早期过滤，而是完全解压所有扫描列范围，因为它认为位置式解压过于低效。HyPer 的高效位置访问则允许在中等选择性场景下也受益于扫描内部 SARGable 谓词的早期求值。取决于选择性，HyPer 的早期过滤可比 Vectorwise 快数倍；另一方面，字节对齐压缩平均仅使空间占用增至不超过 1.25 倍（即额外增加不超过 25%）。
 
-Abadi 等人 [1] 系统评估了列式数据库中的压缩方案，结论是轻量压缩优于重量压缩，因为可以直接在压缩数据上操作。本文只考虑压缩数据上的过滤操作和点查，不把压缩数据传递给连接等更复杂算子。Oracle Database [28] 使用块级压缩，但压缩方案较少，也不是为现代 CPU 上的高效处理设计。SAP HANA [12] 面向混合负载优化，但采用另一条路线：整体关系优化内存与扫描性能，更新发生在单独分区后周期性合并 [17]。Microsoft Hekaton [10] 的 Siberia 框架 [11] 用于管理冷数据，但主要通过把冷数据驱逐到磁盘来降低 RAM 使用，与 Data Blocks 不同。
+Abadi 等人 [1] 系统评估了列式数据库中的压缩方案，结论是轻量压缩优于重量压缩，因为可以直接在压缩数据上操作。本文只考虑压缩数据上的过滤操作和点查，不把压缩数据传递给连接等更复杂算子。Oracle Database [28] 使用块级压缩，但压缩方案较少，也不是为现代 CPU 上的高效处理设计。SAP HANA [12] 面向混合负载优化，但如前所述采用另一条路线：整体关系针对内存占用与扫描性能优化，更新则在单独分区中执行并周期性合并 [17]；因此，热数据与冷数据的区分只是隐式的，并取决于写优化分区的大小。Microsoft Hekaton [10] 的 Siberia 框架 [11] 用于管理冷数据，但主要通过把冷数据驱逐到磁盘来降低 RAM 使用，与 Data Blocks 不同。
 
 关于 JIT 与向量化结合，Vectorwise 曾尝试 JIT 编译投影和 hash join [31]，但收益有限，随后也一直仅作为实验特性存在。Impala [34] 的 JIT 方式也不同于 HyPer 的逐元组 JIT。Impala 为每个物理算子提供 C++ 模板类，预先编译为 LLVM [19] 中间代码；查询编译时只编译处理元组和表达式的方法并链接到模板类中。不同算子没有融合，算子之间仍通过 tuple buffer 通信，因此某种意义上仍是向量化算子。这样做丢失了 JIT 的主要优势：减少指令数、通过寄存器传递数据、避免 load/store；其唯一真正的收益是模板化执行引擎更易理解和测试。向量化则方便使用 SIMD，在数据库中已用于选择扫描 [37, 35, 26]、bit unpacking [35, 27]、批量加载 [24]、排序 [6] 和图上的广度优先遍历 [32] 等。
 
@@ -108,7 +112,7 @@ Data Block 的第一个值是记录数。通常一个 Data Block 最多存储 $2
 
 Data Blocks 为每个属性保存 SMA。基础 SMA 是该属性在块中的最小值和最大值。类似 ORC 文件格式 [14]，HyPer 使用这些域知识在 SARGable 谓词不落入块的 min/max 范围时排除整个 Data Block。min/max SMA 对有序属性效果尤其好，例如日期或递增 key。若 TPC-H 的 `lineitem` 按 `l_shipdate` 排序，Q6 对 `l_shipdate` 的高选择性谓词就只需访问少量 Data Blocks。
 
-如果值在关系中均匀分布，SMA 通常没有帮助；一个离群值即可扩大 min/max 范围，使块无法被排除。TPC-H 的 `dbgen` 生成数据就属于这种情况。我们在 TPC-H 评估中保留 CSV 插入顺序，相关属性值在块上均匀分布，因此查询处理时没有块被跳过。不过在一个 Data Block 内，通常仍只有部分记录符合条件。
+如果值在关系中均匀分布，SMA 通常没有帮助；一个离群值即可扩大 min/max 范围，使块无法被排除。TPC-H 的 `dbgen` 生成数据就属于这种情况。我们在 TPC-H 评估中保留了生成 CSV 文件的插入顺序，这些文件仅按主键排序；因此相关属性值在各块上均匀分布，查询处理时没有任何块被跳过。不过在一个 Data Block 内，通常仍只有部分记录符合条件。
 
 为进一步缩小扫描范围，我们扩展每个属性的基础 min/max 信息，加入 PSMA。PSMA 内部是一个紧凑查找表，在冷 chunk 冻结为 Data Block 时计算。每个表项包含一个扫描范围 $[b,e)$，指向 Data Block 压缩数据中可能匹配的元组。对固定大小类型，查找表为数据类型每个字节提供 $2^8$ 个表项。例如 4 字节整数属性的查找表包含 $4 \times 2^8=1024$ 项。
 
@@ -142,6 +146,8 @@ $$
 \mathrm{range}=\left[\min _ {i _ a\le i\le i _ b} b _ i,\ \max _ {i _ a\le i\le i _ b} e _ i\right)
 $$
 
+（译注：原文 PDF 该式下界印作 $b _ b$，按上下文及同页区间定义应为 $b _ i$。）
+
 构建查找表是 $O(n)$ 操作。先初始化空范围，然后扫描列 $C=(v _ 0,\ldots,v _ {n-1})$，对每个值 $v _ i$ 找到对应表项；如果表项为空，则设置为 $[i,i+1)$，否则把范围结束位置更新为 $i+1$。每个属性单独保存查找表。若多个属性上存在 SARGable 谓词，分别查询其查找表并求返回范围交集，可进一步缩小扫描范围。
 
 PSMA 空间占用很小。每个表项是两个 4 字节无符号整数。当索引 $n$ 字节值时，查找表共有 $n\times2^8$ 项，因此 1、2、4 字节整数的典型占用分别为 2 KB、4 KB、8 KB。它远小于针对一个 $2^{16}$ 值 Data Block 的树形索引。由于 PSMA 只是限制扫描范围，访问路径仍与全扫描相同，因此相比传统索引查找更稳健；即使潜在命中范围很大，也不会带来明显惩罚。
@@ -160,7 +166,7 @@ Data Blocks 的压缩方案首要要求是压缩数据仍保持字节可寻址�
 
 单值压缩是 run-length encoding 的特例，用于块内某属性所有值都相同的情况，也包括全 NULL。
 
-由于 Data Blocks 不可变，有序字典压缩无需支持新值插入或更新。这使 HyPer 可以使用保持顺序的字典压缩：若未压缩值 $k \lt k'$，则对应字典编码也满足 $d _ k \lt d _ {k'}$。不可变性也免除了引用计数和空闲空间管理。字典 key 的字节宽度根据不同 key 数量选择：最多 256 个 key 使用 8 位整数，最多 $2^{16}$ 个使用 16 位，最多 $2^{32}$ 个使用 32 位。保持顺序和使用字节截断 key 的优点是可以直接用 SIMD 优化算法在压缩数据上找匹配；由于只需比较截断值，可能比未压缩数据更快。
+由于 Data Blocks 不可变，有序字典压缩无需支持新值插入或更新。这使 HyPer 可以使用保持顺序的字典压缩：若未压缩值 $k \lt k'$，则对应字典编码也满足 $d _ k \lt d _ {k'}$。不可变性也免除了引用计数和空闲空间管理。字典 key 的字节宽度根据不同 key 数量选择：最多 256 个 key 使用 8 位整数，最多 $2^{16}$ 个使用 16 位，最多 $2^{32}$ 个使用 32 位。保持顺序和使用字节截断 key 的一大优点是可以直接用 SIMD 优化算法在压缩数据上找匹配；事实上，在压缩数据上查找匹配甚至可能比在未压缩数据上更快，因为只需比较截断后的值，从而一个 SIMD 寄存器中能容纳更多值。
 
 截断压缩通过计算每个值与属性最小值之间的 $\Delta$ 来降低内存占用。给定未压缩数据 $A=(a_0,\ldots,a_m)$，其压缩数据为：
 
@@ -272,7 +278,7 @@ while (!state.done()) {
 
 1. 对关系的每个 chunk 判断是否冻结，即是否压缩。
 2. 若压缩，则启动 Data Block 扫描；否则启动未压缩数据的向量化扫描。
-3. JIT 编译的 scan glue code 调用函数，生成包含下一个 n 个命中记录位置的 match vector。n 是向量大小，决定每次推入消费管线前抓取多少记录。
+3. JIT 编译的 scan glue code 调用函数，生成包含接下来 $n$ 个命中记录位置的 match vector。其中 $n$ 是向量大小，决定每次推入消费管线前抓取多少记录。
 4. 对冷压缩 Data Block，glue code 调用函数把匹配项解包到临时存储；对未压缩 chunk，则把匹配所需属性复制到临时存储。
 5. 临时存储中的元组再逐个推给消费算子。
 
@@ -289,7 +295,7 @@ while (!state.done()) {
 - finding initial matches：填充 match vector。
 - reduce matches：收缩已有 match vector。
 
-标量代码一次只处理一个属性值，结果是单个布尔值。SIMD 比较一次并行处理多个值，产生一个 bit-mask，标识哪些 SIMD lane 命中。挑战在于根据 bit-mask 计算命中记录位置。直接遍历 bit-mask 或树形归约的复杂度分别为 O(n) 或 O(log n)，仍过于昂贵。
+标量代码一次只处理一个属性值，结果是单个布尔值。SIMD 比较一次并行处理多个值，产生一个 bit-mask，标识哪些 SIMD lane 命中。挑战在于根据 bit-mask 计算命中记录位置。直接遍历 bit-mask 或树形归约的复杂度分别为 $O(n)$ 或 $O(\log n)$，仍过于昂贵。
 
 我们使用预计算表把 bit-mask 映射到位置，`movemask` 指令提供表偏移。每个表项对应一种 $n$ 路 SIMD 比较结果。例如 8 路比较中从左向右计数的第 0、3、4、6 个 lane 命中，相应 lane 的全部位为 1，其余为 0；`movemask` 抽取每个 lane 的最高位，得到 $10011010 _ 2=154 _ {10}$。以该值作为查表偏移可取得本地匹配位置 $(0,3,4,6)$，再加上全局扫描位置后写入 match vector。
 
@@ -297,15 +303,21 @@ while (!state.done()) {
 
 额外限制的应用与初始匹配不同：访问元素不再连续，因为只读取已满足第一个谓词的元素；且已有 match vector 需要收缩。我们仍使用类似方法，但从相应内存位置直接 gather 到 SIMD 寄存器，查找表项则用作 shuffle 控制掩码。图 7b 中，谓词作用于位置 $(17,18,20,21,25,26,29,31)$ 的属性，SIMD lane $(0,2,4,5)$ 命中；匹配位置按表项重排，最终把 $(17,20,25,26,-,-,-,-)$ 写回 match vector，并按 4 个匹配元素递增写偏移。破折号表示无关值，将在下一次迭代中被覆盖。
 
-![子图 (a)：初始 SIMD 限制求值得到初始匹配位置向量；掩码对应的位置预存在查找表中，以避免昂贵计算。](assets/figure-07a-initial-simd-restriction.png)
+![图 7(a)：首个限制条件的 SIMD 初始匹配求值流程](assets/figure-07a-initial-simd-restriction.png)
 
-![子图 (b)：追加限制缩减初始匹配向量；查找表项用作 shuffle 控制掩码。](assets/figure-07b-additional-simd-restriction.png)
+**子图 (a)：首个应用的限制生成初始匹配记录位置向量；掩码对应的位置存储在查找表中，以避免昂贵计算。**
+
+![图 7(b)：追加限制条件的 SIMD 匹配向量收缩流程](assets/figure-07b-additional-simd-restriction.png)
+
+**子图 (b)：追加限制收缩初始匹配向量；查找表项用作 shuffle 控制掩码。**
 
 **图 7：使用 SSE/AVX2 SIMD 指令在压缩与未压缩数据上求值谓词。**
 
-gather 指令只支持 32 位和 64 位类型。对 8 位和 16 位值，我们也使用 32 位 gather，因此并行度分别降低 2 倍或 4 倍。在 Haswell 桌面 CPU 的微基准中，between 谓词、20% 选择性时，SSE 加速接近 4 倍，AVX2 超过 5 倍。底层类型位宽越小，并行度和收益越高；64 位整数上 AVX2 约 1.5 倍，SSE 并行度不足以带来明显收益。
+遗憾的是，`gather` 指令只支持 32 位和 64 位类型。对 8 位和 16 位值，我们也使用 32 位 gather，从而使并行度分别降低 2 倍或 4 倍（译注：原文此处顺序如此，按 32 位 gather 换算，8 位与 16 位值并行度实际分别降低 4 倍与 2 倍）。因此，在我们的微基准测试中观察到的性能提升大多与底层数据类型无关。
 
-初始匹配实现由于预计算位置表，对选择性变化不敏感；性能主要只随写入 position vector 的匹配位置数变化。本实验一次处理的元组数固定为 16K，因此写入数量没有显著性能影响。收缩 match vector 的实现也对追加谓词本身的选择性不敏感，但因非连续访问模式而高度依赖前置谓词选择性；实验中的匹配元组均匀分布。对最多 32 位整数，随着前置谓词选择性提高，AVX2 相比无分支标量代码可获得 1.0 到 1.25 倍收益；64 位整数上，高选择性时 SIMD 甚至可能更慢。由于 8 位和 16 位值缺乏原生 gather 指令，其他底层数据类型的性能收益几乎相同。真正关键的是命中元组的分布：即使谓词选择性很高，只要数据具有自然顺序，也可能得到 1.25 倍加速。
+在 Haswell 桌面 CPU 的微基准测试中，我们观察到 SSE 加速接近 4 倍，AVX2 超过 5 倍。图 8 展示了 20% 元组命中时 between 谓词求值的加速比。并行度以及相应的性能收益高度依赖底层数据类型的位宽；对于 64 位整数属性，AVX2 带来 1.5 倍加速，而 SSE 的并行度过小，不足以观察到明显收益。
+
+初始匹配实现由于预计算位置表，对选择率变化不敏感；性能主要只随写入 position vector 的匹配位置数变化。本实验一次处理的元组数固定为 16K，因此写入数量没有显著性能影响。收缩 match vector 的实现也对追加谓词本身的选择率不敏感，但因非连续访问模式而高度依赖前置谓词的选择率（命中比例）；实验中的匹配元组均匀分布。对最多 32 位整数，随着前置谓词选择率（命中比例）提高，AVX2 相比无分支标量代码可获得 1.0 到 1.25 倍收益；对 64 位整数，收缩操作无法从 SIMD 指令获益，在较高选择率（命中比例较高）下，SIMD 实现甚至比标量代码更慢。由于 8 位和 16 位值缺乏原生 `gather` 指令，其他数据类型的性能收益几乎相同。需要指出，真正关键的是命中元组的分布：即使对于高过滤性（命中比例很低）的谓词，例如数据具有（自然）顺序时，也可能获得 1.25 倍加速。
 
 ![图 8：选择性为 20% 时，SIMD 谓词求值在不同整数位宽上的加速比。](assets/figure-08-simd-speedup.png)
 
@@ -355,18 +367,18 @@ TPC-H scale factor 100 实验比较了 HyPer 中未压缩存储上的 JIT 扫描
 
 **图 11：TPC-H Q6（scale factor 100）在块内排序数据（+SORT）上的加速比。**
 
-**表 2：TPC-H SF100 在 HyPer 与 Vectorwise 的未压缩、压缩数据库上采用不同扫描类型时的运行时间。括号内为相对 JIT 的加速比。**
+**表 2：TPC-H（scale factor 100）在 HyPer 与 Vectorwise 的未压缩、压缩数据库上采用不同扫描类型时的运行时间（“相对基线”列中，HyPer 各项相对其 JIT 未压缩扫描，Vectorwise 压缩存储相对其未压缩存储）。**
 
-| 扫描类型 | 几何平均 | 总时间 | 相对 JIT |
+| 扫描类型 | 几何平均 | 总时间 | 相对基线 |
 | --- | ---: | ---: | ---: |
-| HyPer JIT 未压缩扫描 | 0.586s | 21.7s | 1.00x |
+| HyPer JIT 未压缩扫描 | 0.586s | 21.7s | — |
 | HyPer 向量化未压缩扫描 | 0.583s | 21.6s | 1.01x |
 | + SARG | 0.577s | 21.8s | 1.02x |
 | Data Blocks 压缩扫描 | 0.555s | 21.5s | 1.06x |
 | + SARG/SMA | 0.466s | 20.3s | 1.26x |
 | + PSMA | 0.463s | 20.2s | 1.27x |
 | Vectorwise 未压缩存储 | 2.336s | 74.4s | — |
-| Vectorwise 压缩存储 | 2.527s | 78.5s | 0.92x（相对其未压缩存储） |
+| Vectorwise 压缩存储 | 2.527s | 78.5s | 0.92x |
 
 ### 5.3 OLTP 性能
 
@@ -374,7 +386,7 @@ TPC-H scale factor 100 实验比较了 HyPer 中未压缩存储上的 JIT 扫描
 
 **表 3：TPC-H SF100 上随机点查 `select * from customer where c_custkey = randomCustKey()` 的吞吐（lookups/s）；比较有无 `c_custkey` 主键索引、JIT/向量化未压缩扫描，以及有无 PSMA 的 Data Block 扫描。**
 
-| 存储/扫描方式 | 索引 | Ordered | Shuffled |
+| 存储/扫描方式 | 索引 | Ordered⋆ | Shuffled◦ |
 | --- | --- | ---: | ---: |
 | 未压缩 JIT | PK index | 551,268 | 545,554 |
 | 未压缩 JIT | no index | 36 | 36 |
@@ -385,7 +397,10 @@ TPC-H scale factor 100 实验比较了 HyPer 中未压缩存储上的 JIT 扫描
 | Data Blocks + PSMA | PK index | 276,014 | 294,291 |
 | Data Blocks + PSMA | no index | 71,587 | 40 |
 
-我们还运行了 5 warehouse 的 TPC-C。第一组实验只压缩旧的 `neworder` 记录，这符合冷数据使用场景：未压缩存储吞吐 89,229 tps，冷 `neworder` 记录存 Data Blocks 时为 88,699 tps。开销来自每次访问时判断 chunk 是否压缩。第二组实验只执行只读 TPC-C 事务 `order status` 和 `stock level`，并比较完整未压缩 TPC-C 数据库与完全存入 Data Blocks 的数据库：未压缩为 119,889 tps，Data Blocks 为 109,649 tps，差异 9%。这说明即使单记录查找吞吐下降 60%，在真实事务负载中，如果冷压缩数据访问比例有限，总体开销仍较低。由于 Data Blocks 主要面向 OLAP 工作负载，本文省略混合负载 CH-benCHmark [7]；TPC-H 与 TPC-C 的完整评估覆盖了 CH-benCHmark 的两个极端，原文预计混合结果位于其间。
+- ⋆ `customer` 关系按 `dbgen` 生成的 `c_custkey` 顺序排列。
+- ◦ 打乱后的 `customer` 关系（不再按 `c_custkey` 排序）：SMA/PSMA 无法再缩小扫描范围。
+
+我们还运行了 5 warehouse 的 TPC-C。第一组实验只压缩旧的 `neworder` 记录，这符合冷数据使用场景：未压缩存储吞吐 89,229 tps，冷 `neworder` 记录存 Data Blocks 时为 88,699 tps。开销来自每次访问时判断 chunk 是否压缩。第二组实验只执行只读 TPC-C 事务 `order status` 和 `stock level`，并比较完整未压缩 TPC-C 数据库与完全存入 Data Blocks 的数据库：未压缩为 119,889 tps，Data Blocks 为 109,649 tps，差异 9%。这说明即使单记录查找吞吐下降 60%，在真实事务负载中，访问冷压缩数据时这也只表现为较低百分比的开销。由于 Data Blocks 主要面向 OLAP 工作负载，我们省略了混合负载 CH-benCHmark [7]；我们对 TPC-H 与 TPC-C 的全面评估覆盖了 CH-benCHmark 的两个极端，我们预计混合负载的结果位于二者之间。
 
 ### 5.4 字节可寻址性的优势
 
@@ -406,7 +421,9 @@ sub-byte 编码（例如 BitWeaving [22]）可获得更高压缩率，但会伤�
 
 Data Blocks 在几乎所有情况下都优于 bit-packing，只有 100% 元组都命中时 bit-packing 约快 9%。当命中率低于 20% 时，bit-packing 的位置访问表现较好；超过 20% 时，全解包再过滤因 SIMD 更好。中等选择性下，bit-packing 的解包成本显著更高，因为大量非命中元组也被解包；与 SARGing 相比，解包在所有情况下都占主导。例如 10% 元组命中时，Data Blocks 和 bit-packing 分别只把 10% 和 5% 的周期花在谓词求值，而分别有 90% 和 95% 的时间用于解包。选择 10% 均匀分布元组时，Data Block 提取所选元组超过 3 倍更快，选择本身也快 1.8 倍。
 
-![子图 (b)：解包匹配元组（3 个属性）的成本。](assets/figure-12b-bit-packing-unpacking.png)
+![图 12(b)：不同选择性下解包匹配元组成本对比](assets/figure-12b-bit-packing-unpacking.png)
+
+**子图 (b)：解包匹配元组（3 个属性）的成本。**
 
 **图 12：水平 bit-packing 与采用字节可寻址压缩方案的 Data Blocks 对比。**
 
@@ -546,7 +563,7 @@ if (reinterpret_cast<uintptr_t>(&column[from])%32) {
 
 ### D. 航班数据查询
 
-原文给出的航班数据集查询如下：
+我们在航班数据集上使用的查询如下：
 
 ```sql
 select
@@ -567,7 +584,7 @@ order by
 
 向量化扫描向 JIT 编译管线供给数据后，打开了更多优化空间。一个研究方向是在向量化扫描中加入除 SARGable 谓词求值外的更多 SIMD 处理；逐元组 JIT 引擎生成的编译循环通常无法进行 SIMD 处理，而向量化扫描提供了这种可能。
 
-一种思路是为向量化扫描加入 eager aggregation [36]：只在一个 chunk 内计算算术表达式并求聚合，所得预聚合数据再由真正的聚合算子重新聚合；对于非整体聚合，其变换方式与分布式、并行及 eager aggregation 通常采用的方式相同。该优化主要针对只依赖扫描、预计分组很少的聚合，例如 TPC-H Q1、Q6。原文将未压缩 chunk 和压缩 Data Blocks 的向量化扫描早期聚合列为后续实现方向。
+一种思路是为向量化扫描加入 eager aggregation [36]：只在一个 chunk 内计算算术表达式并求聚合，所得预聚合数据再由真正的聚合算子重新聚合；对于非整体聚合，其变换方式与分布式、并行及 eager aggregation 通常采用的方式相同。该优化主要针对只依赖扫描、预计分组很少的聚合，例如 TPC-H Q1、Q6。在未来工作中，我们计划为未压缩 chunk 和压缩 Data Blocks 上的向量化扫描实现这种早期聚合。
 
 另一机会是提前探测 JIT 编译查询管线上游的 hash join。向量化扫描的 probe 端开始运行时，JIT 管线中 hash join 的 build 端已经物化。数据仓库负载中这类 join 常常选择性很高，例如事实表探测受限制的维表；若在向量化扫描内部提前探测 probe 端，就能避免访问那些随后会被 join 消除的事实表记录，也不必扫描和解压其余属性。Vectorwise 使用 bloom filter 实现这种探测 [29]。
 
@@ -580,8 +597,6 @@ HyPer 在 hash table pointer 中内建了一种与 bloom filter 类似的早期�
 ![图 14：对 Data Blocks 返回的匹配 key 向量执行早期探测；hash table 中的 pointer tags 用于过滤不在任一 bucket 中的 key。](assets/figure-14-early-probing.png)
 
 **图 14：对 Data Blocks 返回的匹配 key 向量执行早期探测；hash table 中的 pointer tags 用于过滤不属于任何 bucket 的 key（参见 [20] 的 tagged hash table pointers）。**
-
-图 14 的 pointer tags 对应 tagged hash table pointer [20]。
 
 ### F. TPC-H 结果
 

@@ -578,13 +578,13 @@ Haswell 上四个向量版本几乎相同，因为都已打满带宽；无分支
 
 ![图 6](assets/figure-06-probe-linear-double.png)
 
-图 6：线性探测与双重哈希表的 probe throughput。
+图 6：探测采用线性探测和双重哈希的共享哈希表（输入 32 位 key，查得 32 位 payload）。
 
 图 6 比较线性探测（LP）与双重哈希（DH）。输入是一列 $10^9$ 个 32 位 key，输出是一列匹配项的 32 位 payload；几乎所有 key 都命中，哈希表装载因子为 50%。水平向量版本使用 bucketized 表，让一个输入 key 同多个表中 key 比较 [30]；本文的垂直版本则以 gather 让多个输入 key 分别同一个候选表 key 比较。在 Xeon Phi 上，本文实现最高比其他所有方法快 6 倍；在 Haswell 上，cache-resident 表也获得较小但明确的加速。
 
 ![图 7](assets/figure-07-probe-cuckoo.png)
 
-图 7：两哈希函数 cuckoo 表的 probe throughput。
+图 7：探测使用两个哈希函数的共享 cuckoo 哈希表（输入 32 位 key，查得 32 位 payload）。
 
 图 7 在相同设置下测量 cuckoo hashing。标量版包括有分支和无分支 [42]；向量版包括水平 bucketized [30] 与垂直方案，后者又分为总是加载两桶再 blend，以及 selective load 第二桶。无分支标量 [42] 在 Xeon Phi 和 Haswell 上都慢于有分支标量。Haswell 上 ICC 生成的有分支代码更快，而 GCC 生成的有分支代码很慢。垂直向量化在 Xeon Phi 上最高快 5 倍，在 Haswell 上最高快 1.7 倍。
 
@@ -592,13 +592,13 @@ Bucketized probe 使用 128 位 SSE 4、每次探 4 个 key，反而比 256 位 
 
 ![图 8](assets/figure-08-build-probe-1-1.png)
 
-图 8：Xeon Phi 上 shared-nothing 线性探测、双重哈希与 cuckoo 表的 1:1 build/probe。
+图 8：Xeon Phi 上线性探测、双重哈希与 cuckoo 哈希的构建和探测（构建与探测之比为 1:1，shared-nothing，两侧的 key 和 payload 均为 32 位）。
 
 图 8 模拟 partitioned hash join 的最后阶段，交替 build 和 probe shared-nothing 表。Build:probe 为 1:1，全部 key 命中，并改变表大小：约 4 KB 时位于 L1，64 KB 时位于 L2，1 MB 时超出 cache。两侧输入都有 32 位 key 与 payload，输出包含匹配 key 与两侧 payload；装载因子 50%，并让 Phi 内存带宽饱和。吞吐定义为 $(|R|+|S|)/t$。表在 L1 时向量化加速 $2.6\text{-}4\times$，在 L2 时加速 $2.4\text{-}2.7\times$，超出 cache 时仍加速 $1.2\text{-}1.4\times$。
 
 ![图 9](assets/figure-09-build-probe-1-10.png)
 
-图 9：Xeon Phi 上 L1 shared-nothing 表的 1:10 build/probe；重复键数逐步增加。
+图 9：Xeon Phi 上线性探测、双重哈希与 cuckoo 哈希的构建和探测（构建与探测之比为 1:10，L1，shared-nothing，两侧的 key 和 payload 均为 32 位）。
 
 图 9 在保持输出大小相同的条件下改变重复键数。所有表均在 L1，build:probe 为 1:10，其余设置同图 8。无重复键时加速 $6.6\text{-}7.7\times$，高于图 8，因为 build 比 probe 昂贵，还要检测冲突；单独 build 的加速为 $2.5\text{-}2.7\times$。每个 key 重复 5 次时，DH 仍加速 4.1 倍，LP 只加速 2.7 倍，说明 DH 对重复键聚簇更有韧性。CH 不直接支持重复键，因此只出现在无重复组。
 
@@ -606,7 +606,7 @@ Bucketized probe 使用 128 位 SSE 4、每次探 4 个 key，反而比 256 位 
 
 ![图 10](assets/figure-10-bloom-filter.png)
 
-图 10：Bloom filter probe；5 个哈希函数，每项 10 bit，选择率 5%。
+图 10：探测共享 Bloom 过滤器（5 个哈希函数，每项 10 bit，选择率 5%，key 和 payload 均为 32 位）。
 
 图 10 使用 [27] 的设计，并在 Xeon Phi 上增加 selective load/store 与缓冲，同时关闭循环展开。Filter 使用 5 个哈希函数、每项 10 bit，选择率为 5%，输入是 32 位 key 与 payload。随着 filter 大小从 4 KB 增长到 64 MB，Xeon Phi 的向量加速为 $3.6\text{-}7.8\times$，Haswell 为 $1.3\text{-}3.1\times$。Cache-resident filter 尤其适合这种以不同 lane 并发探测不同 key 的垂直向量化。
 
@@ -620,13 +620,13 @@ Bucketized probe 使用 128 位 SSE 4、每次探 4 个 key，反而比 256 位 
 
 ![图 12](assets/figure-12-range-function.png)
 
-图 12：32 位 key 的 range function；比较分支/无分支标量、向量二分和 SIMD tree index。
+图 12：Xeon Phi 上的范围函数（32 位 key）。
 
 图 12 测量 range partition function。向量二分查找在 Xeon Phi 上加速 $7\text{-}15\times$，在 Haswell 上加速 $2.4\text{-}2.8\times$。SIMD range index [26] 在 Haswell 上更快，在 Xeon Phi 上却更慢，因为简单流水线被标量指令占满。图中树节点标注如 $17\times17$、 $9\times9\times9$，表示每层节点 fanout；根节点常驻寄存器。
 
 ![图 13](assets/figure-13-radix-shuffling.png)
 
-图 13：Xeon Phi 上 shared-nothing、超出 cache 的 radix/hash 数据重排。
+图 13：Xeon Phi 上的基数重排（shared-nothing，数据量超出缓存容量，key 和 payload 均为 32 位）。
 
 图 13 使用大于 cache 的输入测量 Xeon Phi shuffling。主流 CPU 因无 scatter 无法完全向量化，但在较大 fanout 下能饱和内存复制带宽 [4, 26]。Xeon Phi 上：无缓冲版本中，向量化最高加速 1.95 倍；标量版本中，缓冲最高加速 1.8 倍；缓冲版本中，向量化最高加速 2.85 倍，并使用到约 60% 的 copy bandwidth。使 $\mathrm{throughput}\times\mathrm{bits}$ 最大的每轮最佳 fanout 为 5-8 个 radix bit。图中的不稳定 hash partitioning 比稳定 radix partitioning 最高快 17%。
 
@@ -644,7 +644,7 @@ Bucketized probe 使用 128 位 SSE 4、每次探 4 个 key，反而比 256 位 
 
 ![图 15](assets/figure-15-hash-join-variants.png)
 
-图 15：Xeon Phi 上 no/min/max partition 三种 hash join。
+图 15：Xeon Phi 上的多种哈希连接方案（两侧各 2 亿个元组，key 和 payload 均为 32 位）。
 
 图 15 测量第 9 节的三种 hash join。实验假定 foreign-key join，但实现本身通用。No-partition 与 min-partition 只分别获得 1.05 倍和 1.25 倍加速；fully/max-partitioned 方案获得 3.3 倍加速，成为总体最快方案，并领先第二名 2.25 倍。这一差距大到无法再为 hardware-oblivious join [12] 辩护。
 
@@ -652,7 +652,7 @@ Hash join 也快于 sort-merge join [4, 14]：排序 $4\times10^8$ 个元组用 
 
 ![图 16](assets/figure-16-scalability.png)
 
-图 16：Xeon Phi 上 radix sort 与 partitioned hash join 的线程扩展性，双对数坐标。
+图 16：基数排序与哈希连接的可扩展性（排序 4 亿个元组，连接两侧各 2 亿个元组，key 和 payload 均为 32 位，双对数坐标）。
 
 图 16 把线程数从 1 增长到 244，radix sort 与 partitioned hash join 都接近线性扩展，即使进入 2-way、4-way SMT 仍继续提升，因为 SMT 隐藏了 load 与指令延迟。Xeon Phi 的向量指令延迟为 4 个周期，4-way SMT 对隐藏该延迟至关重要。主流 CPU 的 LSB radix sort 已经饱和，2-way SMT 只能带来边际加速 [26]。
 
@@ -662,7 +662,7 @@ Hash join 也快于 sort-merge join [4, 14]：排序 $4\times10^8$ 个元组用 
 
 ![图 17](assets/figure-17-xeon-phi-vs-cpus.png)
 
-图 17：Xeon Phi 7120P 与四颗 Xeon E5-4620 的 radix sort/hash join 性能和带宽配平实验。
+图 17：Xeon Phi 7120P 与四颗 Xeon E5-4620 CPU 上的基数排序和哈希连接（排序 4 亿个元组，连接两侧各 2 亿个元组，每张表的 key 和 payload 均为 32 位）。
 
 图 17 的排序输入为 $4\times10^8$ 个元组，连接输入为两侧各 $2\times10^8$ 个元组，每表均为 32 位 key 与 payload。原始配置下，Phi 的 radix sort 与 hash join 都比四颗 SB CPU 慢约 14%。若假设运行功耗与 TDP 成比例，两项任务在 Phi 上的能效都高约 1.5 倍。
 
@@ -674,13 +674,13 @@ Hash join 也快于 sort-merge join [4, 14]：排序 $4\times10^8$ 个元组用 
 
 ![图 18](assets/figure-18-payload-sort.png)
 
-图 18：Xeon Phi 上 32 位 key 的 radix sort；改变 payload 列数与列宽。
+图 18：Xeon Phi 上改变 payload 的基数排序（2 亿个元组，32 位 key）。
 
 图 18 对 32 位 key 的 radix sort 改变 payload 列数与宽度。每一轮只生成一次直方图，然后逐列重排。8 位、16 位列的重排成本与 32 位列相同，因为实现受计算而非带宽限制，而且 Xeon Phi 会把 8/16 位操作提升为 32 位向量 lane。方法对更宽元组扩展良好：8 字节元组排序需 0.36 秒，36 字节元组约 1 秒。
 
 ![图 19](assets/figure-19-payload-join.png)
 
-图 19：Xeon Phi 上带多列 64 位 payload 的 partitioned hash join。
+图 19：Xeon Phi 上改变 payload 列数的哈希连接（两侧分别为 1000 万和 1 亿个元组，32 位 key）。
 
 图 19 的关系大小为 $10^7\bowtie10^8$ 个元组，key 为 32 位，两侧 payload 为数量不同的 64 位列。Cache 外按图 18 方法逐列重排；cache 内哈希表只存 rid，再用 rid 解引用各列。
 

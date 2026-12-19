@@ -22,7 +22,7 @@ Carnegie Mellon University
 
 ## 摘要
 
-内存 DBMS 是现代 OLAP 应用的关键组件，因为它们能低延迟访问大量数据。由于磁盘访问不再是这类系统的主要瓶颈，查询执行引擎设计的重点转向 CPU 性能优化。近年系统重新采用 JIT 编译，把查询作为本地代码执行，而不是解释计划。查询编译的先进做法是把查询计划中的算子融合在一起，尽量减少物化开销，通过高效方式在算子间传递元组。然而，我们的经验分析表明，更有策略的物化反而能带来更好性能。论文提出 relaxed operator fusion 查询处理模型，允许 DBMS 在查询计划中引入 staging point，临时物化中间结果。这使系统能够利用计划中的元组间并行性，结合 prefetching 和 SIMD vectorization，在数据集超过 CPU cache 时加快执行。评估显示，该方法最多降低 OLAP 查询执行时间 2.2 倍，并相比其他内存 DBMS 最高提升 1.8 倍。
+内存 DBMS 是现代 OLAP 应用的关键组件，因为它们能低延迟访问大量数据。由于磁盘访问不再是这类系统的主要瓶颈，查询执行引擎设计的重点转向 CPU 性能优化。近年系统重新采用 JIT 编译，把查询作为本地代码执行，而不是解释计划。查询编译的先进做法是把查询计划中的算子融合在一起，尽量减少物化开销，通过高效方式在算子间传递元组。然而，我们的经验分析表明，更有策略的物化反而能带来更好性能。我们提出一种称为“宽松算子融合”（relaxed operator fusion）的查询处理模型，允许 DBMS 在查询计划中引入暂存点（staging point），临时物化中间结果。这使系统能够利用计划中固有的元组间并行性，结合预取（prefetching）和 SIMD 向量化（SIMD vectorization），在数据集超过 CPU 各级 cache 时加快执行。我们的评估表明，该方法最多可将 OLAP 查询执行时间降低 2.2 倍，并相比其他内存 DBMS 最高提升 1.8 倍性能。
 
 ## 1. 引言
 
@@ -36,21 +36,21 @@ Carnegie Mellon University
 
 为此，本文提出宽松算子融合（relaxed operator fusion，ROF）。ROF 让 DBMS 以适当方式组织生成代码：在适合的计划片段内继续融合算子，同时在需要 SIMD 和软件预取的位置设置暂存点（staging point），临时物化中间结果。我们在 Peloton 内存 DBMS [5] 中实现了该模型，并用 TPC-H [40] 评估。实验表明，ROF 最多可使 OLAP 查询加速 2.2 倍；与 HyPer [20] 和 Actian Vector [1] 相比，把查询编译、SIMD 与预取组合起来的性能最高达到只使用其中一类执行技术时的 1.8 倍。
 
-论文以 TPC-H Q19 的简化查询贯穿说明。为方便论述，图 1 省略了完整 WHERE 条件；原查询中的三个分支分别是 LineItem 和 Part 属性上的一组合取谓词。
+本文其余部分组织如下：第 2 节首先讨论现代 CPU 架构上的查询计划编译、向量化和预取；随后在第 4 节介绍用于高效查询执行的宽松算子融合技术；第 5 节给出我们的实验评估；最后在第 6 节结合相关工作进行总结。
+
+## 2. 背景
+
+我们首先概述查询编译、向量化查询处理和预取的基本概念。只有通过对这些方法进行巧妙编排，才有可能将它们结合使用。为了便于讨论，我们使用 TPC-H 基准测试 [40] 中的 Q19 查询。该查询简化后的 SQL 如图 1 所示；为简洁起见，我们省略了其中的 WHERE 子句，因为它们对本文阐述并不重要。
 
 ![图 1](assets/manual-figure-01-tpch-q19-sql.png)
 
-图 1：TPC-H Q19 的简化 SQL，三个 WHERE 子句是 LineItem 与 Part 表属性上的合取谓词序列。
+图 1：TPC-H Q19——TPC-H Q19 的简写版本。三个子句分别是作用在 LineItem 表和 Part 表属性上的一系列合取谓词。
 
 ```sql
 SELECT SUM(...) AS revenue
-FROM LineItem JOIN Part ON l_partkey = p_partkey
-WHERE (CLAUSE1) OR (CLAUSE2) OR (CLAUSE3);
+  FROM LineItem JOIN Part ON l_partkey = p_partkey
+WHERE (CLAUSE1) OR (CLAUSE2) OR (CLAUSE3)
 ```
-
-下文首先介绍查询计划编译、向量化和现代 CPU 上的预取；随后分析三种技术为何难以直接结合，给出 ROF 的执行与规划方法；最后通过 TPC-H 实验评估该模型，并讨论相关工作。
-
-## 2. 背景
 
 ### 2.1 查询编译
 
@@ -62,11 +62,11 @@ HyPer [30] 和 MemSQL [32] 采用的推送式模型更有效：它减少函数�
 
 图 2a 是 Q19 的执行计划，含 P1、P2 和 P3 三条流水线；符号 Ω 表示消费计划输出。优化器为每条流水线生成一个循环。循环的每次迭代从基表或中间数据结构（例如连接使用的哈希表）读取一条元组，使其经过该流水线的全部算子，最后把可能已经修改的元组写入下一份物化状态，供后一条流水线使用。把多个算子的执行合并进一次循环迭代，就称为算子融合。融合避免了把元组数据写回内存；属性可以经 CPU 寄存器或很可能仍在 cache 中的栈直接传递。
 
-图 2c 中的彩色代码块与图 2a 的同色流水线相对应。P1 扫描 Part 表并执行连接的 build 阶段；P2 扫描 LineItem，与 Part 连接，然后计算聚合；P3 返回聚合结果。流水线内的操作只通过寄存器执行，只有读取新元组或在流水线断点处物化结果时才访问内存。图 2b 则提前展示了加入 ROF 暂存点后的计划。
+回到我们的示例，图 2c 中的彩色代码块与图 2a 查询执行计划中的同色流水线相对应。第一段代码（P1）扫描 Part 表并执行连接的 build 阶段；第二段代码（P2）扫描 LineItem 表，执行与 Part 的连接并计算聚合函数。这些代码片段表明，流水线内的操作完全使用 CPU 寄存器执行，只有读取新元组或在流水线断点处物化结果时才访问内存。
 
 ![图 2](assets/manual-figure-02-query-compilation-example.png)
 
-图 2：查询编译示例。左侧为带 pipeline 标注的 Q19 计划，右侧为对应生成代码。
+图 2：查询编译示例——TPC-H Q19 的查询计划（图 2a）及其对应的生成代码（图 2c）。图 2b 所示计划使用了我们的宽松算子融合模型。
 
 图 2 中的核心代码结构如下：
 
@@ -106,7 +106,7 @@ return agg.GetRevenue();
 
 ![图 3](assets/manual-figure-03-vectorization-example.png)
 
-图 3：向量化示例。P1 以 block 形式构建 hash table，P2 使用选择向量和 block 级 join/filter/aggregate。
+图 3：向量化示例——图 1 中 TPC-H Q19 采用向量化处理模型的执行计划。
 
 ```cpp
 HashTable ht; // Join Hash-Table
@@ -157,7 +157,7 @@ return agg.GetRevenue();
 
 ![图 4](assets/manual-figure-04-microbenchmark.png)
 
-图 4：哈希表大小对连接性能的影响。哈希表变大后，预取能比单纯 SIMD 更好地隐藏随机内存访问延迟。
+图 4：微基准测试——哈希表大小对连接性能的影响。
 
 微基准的主要结论是：对哈希连接而言，不论哈希表大小如何，带预取的一次一条元组处理都胜过 SIMD。预取必须同时观察一批元组，才能利用元组间并行；而完全流水线化的编译计划恰恰避免一切物化。与此同时，越往计划树上层，数据越稀疏、访问越随机，软件预取越重要：在叶子处还可依靠硬件预取器，在上层则不行。因此，全向量化和全编译融合都不是最优解。DBMS 应该能在查询计划中的适当位置谨慎物化元组，为预取与向量化创造条件；在其他位置仍融合算子，保持高效流水线。
 
@@ -169,50 +169,53 @@ return agg.GetRevenue();
 
 ROF 是流水线式一次一条元组处理与向量化处理的混合体。它与传统向量化有两个关键差异。第一，除流水线最后一轮之外，ROF 阶段总向下游交付 100% 填满的输入向量，而传统向量引擎交付的 block 可能受选择向量限制，只有部分位置有效。第二，ROF 允许一个阶段跨越多个连续的关系算子，并在其中融合执行；传统向量化通常逐个关系算子处理，甚至会把一个算子拆成多个向量化原语，例如先向量化计算哈希，再向量化查表。
 
-选择暂存点的原则是：当短暂物化 tuple ID 的成本低于由元组间并行、SIMD 和预取获得的收益时，便放松融合。典型位置包括可 SIMD 化算子的输入和输出，以及对超出 cache 的结构执行随机访问的算子输入。
+为了说明 ROF 的分阶段（staging）机制，我们先通过一个示例逐步讲解，再介绍如何在内存 DBMS 中实现 ROF。
 
 ### 4.1 示例
 
 回到 TPC-H Q19，图 2b 在第一个谓词 $\sigma_1$ 之后加入一个阶段边界；图中 $\Xi$ 表示阶段输出向量。图 5 是修改后 P2 的生成代码。第一阶段（原文第 13-20 行）扫描 LineItem，把元组交给 $\sigma_1$ 判断；通过的 tuple ID 追加到 $\Xi$。向量达到容量或扫描耗尽 LineItem 后，才把整批 ID 交给下一阶段。
 
-第二阶段（原文第 22-30 行）据此读取有效 LineItem 元组，探测连接哈希表并寻找匹配。若存在匹配，LineItem 和 Part 两侧的数据一起交给第二个谓词 $\sigma_2$；仍通过的结果进入最终聚合。
+第二阶段（原文第 22-30 行；译注：图 5 代码实际末行为第 29 行，原文将三个右花括号合并写在第 29 行）据此读取有效 LineItem 元组，探测连接哈希表并寻找匹配。若存在匹配，LineItem 和 Part 两侧的数据一起交给第二个谓词 $\sigma_2$；仍通过的结果进入最终聚合。
 
 ![图 5](assets/manual-figure-05-rof-staged-pipeline-code.png)
 
-图 5：ROF staged pipeline 代码例程。P2 被拆成 scan/filter 阶段和 probe/filter/aggregate 阶段。
+图 5：ROF 分阶段流水线代码例程——为图 2b 所示查询计划中流水线 P2 生成的伪代码示例。在第一阶段，代码将 LineItem 表中满足扫描谓词的元组填入阶段缓冲区；随后在第二阶段，例程探测连接表、过滤连接结果，并对过滤后的结果执行聚合。
 
 ```cpp
 #define VECTOR_SIZE 256
 
-HashTable join_table;
-Aggregator aggregator;
+HashTable join_table;   // Join Operator Table
+Aggregator aggregator;  // Running Aggregator
 
-int buf[VECTOR_SIZE] = {0}; // stage vector
-int buf_idx = 0;            // stage vector offset
-oid tid = 0;                // tuple id
+int buf[VECTOR_SIZE] = {0}; // Stage Vector
+int buf_idx = 0; // Stage Vector Offset
+oid tid = 0; // Tuple ID
 
+// Pipeline P2
 while (tid < L.GetNumTuples()) {
-  // Stage #1: scan LineItem
-  for (buf_idx = 0; tid < L.GetNumTuples(); tid++) {
+  // Stage #1: Scan LineItem, L
+  for (buf_idx = 0;
+       tid < L.GetNumTuples(); tid++) {
     auto &lineitem = L.GetTuple(tid);
     if (PassesPredicate1(lineitem)) {
       buf[buf_idx++] = tid;
       if (buf_idx == VECTOR_SIZE) break;
     }
   }
-
-  // Stage #2: probe, filter, aggregate
-  for (int read_idx = 0; read_idx < buf_idx; read_idx++) {
-    auto &lineitem = L.GetTuple(buf[read_idx]);
+  // Stage #2: Probe, filter, aggregate
+  for (int read_idx = 0;
+       read_idx < buf_idx; read_idx++) {
+    auto &lineitem =
+      L.GetTuple(buf[read_idx]));
     auto &part = join_table.Probe(lineitem);
     if (PassesPredicate2(lineitem, part)) {
       aggregator.Aggregate(lineitem, part);
-    }
-  }
-}
+} } }
 ```
 
-每条流水线仍只生成一个外层循环（原文第 11-31 行），其中包含该流水线全部阶段的逻辑。DBMS 把外层循环拆成多个内层循环，每个阶段一个；图 5 的第 13-20 行与第 22-30 行分别对应两个阶段。阶段内的算子代码继续融合，例如第 26 行是 probe，第 27 行是第二个谓词，第 28 行是聚合。一般而言，一条含 $k$ 个阶段的流水线会有 $k$ 个内层循环和 $k-1$ 个阶段输出向量。
+（译注：上述代码块按原文图 5 逐行对应第 1–29 行；第 25 行 `L.GetTuple(buf[read_idx]));` 末尾多余的右括号为原文图 5 原样保留。）
+
+每条流水线仍只生成一个外层循环（原文第 11-31 行；译注：原文如此，图 5 实际至第 29 行），其中包含该流水线全部阶段的逻辑。DBMS 把外层循环拆成多个内层循环，每个阶段一个；图 5 的第 13-20 行与第 22-30 行（译注：图 5 实际至第 29 行）分别对应两个阶段。阶段内的算子代码继续融合，例如第 26 行是 probe，第 27 行是第二个谓词，第 28 行是聚合。一般而言，一条含 $k$ 个阶段的流水线会有 $k$ 个内层循环和 $k-1$ 个阶段输出向量。
 
 每个输出向量都维护读位置和写位置。写位置记录向量中已有多少条元组；读位置记录下游阶段已经消费到哪里。阶段在两种情况下耗尽输入：(1) 读位置越过基表、哈希表等物化状态的数据末端；(2) 输入向量的读写索引相等。只有组成流水线的所有阶段都结束，整条流水线才算完成。若某阶段访问的外部数据结构还要供后续阶段使用，ROF 会增加一个与主 tuple ID 输出向量对齐的伴随向量，用来保存数据位置或指针。
 
@@ -230,21 +233,15 @@ ROF 足够灵活，可以同时表示一次一条元组和传统向量化，因�
 
 ![图 6](assets/manual-figure-06-simd-predicate-evaluation.png)
 
-图 6：SIMD 谓词求值。比较、permute 和 masked store 共同把有效 tuple id 紧凑写入输出向量。
+图 6：SIMD 谓词求值示例——演示如何使用 SIMD 对 TPC-H Q19 的谓词求值。
 
-若 SIMD register 有 $n$ 个元素，则 bitmask 可能状态数为：
-
-$$
-2^n
-$$
-
-在 AVX2 256-bit register 处理 8 个 4-byte 整数时， $n=8$，共有 $2^8=256$ 个 mask。每个 mask 存储 8-byte permutation，因此表大小为：
+置换表为每一种可能的输入 bitmask 存储一个 8-byte 值。一个存储 $n$ 个元素的 SIMD 寄存器可产生 $2^n$ 种 mask。在 AVX2 256-bit 寄存器处理 8 个 4-byte 整数时，共有 $2^8 = 256$ 种可能的 bitmask。因此，最大的置换表大小至多为：
 
 $$
-2^8 \times 8 = 2\text{KB}
+2^8 \times 8 = 2\text{ KB}
 $$
 
-该表可驻留在 CPU L1 cache 中。
+该表足够小，可驻留在 CPU 的 L1 cache 中。
 
 ### 4.3 预取
 
@@ -254,8 +251,6 @@ DBMS 必须足够早地预取，才能用有效计算覆盖内存延迟；同时
 
 ROF 在需要随机访问、且访问结构大于 cache 的算子输入处安装阶段边界。这样，启用预取的算子总会收到完整的输入向量；不同元组可以独立处理，系统便能重叠它们的计算与内存访问。第 5 节实验表明，哈希连接和哈希聚合是两类能从预取中显著获益的重要算子。
 
-图 7 展示论文中 hash table 的 open-addressing 数据结构。每个 bucket 包含 status、key、value 和 hash；status 与 key 放在 bucket 开头，使 probe 时可以尽量用一次内存引用读取必要元数据。
-
 实现细节以图 7 的哈希表为例，连接和哈希聚合都使用该结构。表采用开放寻址与线性探测；此前研究表明这种设计稳健且 cache-friendly [35]。主哈希函数选用 MurmurHash3 [9]。文献 [33] 更偏好 multiply-add-shift 等计算简单的函数，但我们需要一个通用函数，既支持多种非整数类型、又有丰富的哈希分布，同时执行足够快；MurmurHash3 满足这些条件，也被 MemSQL、Cassandra 和 Spark 等系统采用 [4, 2, 3]。
 
 哈希表由连续 bucket 数组组成。每个 bucket 起始是 8-byte 状态字段，分别表示空、含一个键值对、或该键存在重复值。重复值存放在外部连续内存区，此时状态字段改作指向该区域的指针。状态与键放在 bucket 前部，以便在键不超过一个 cache line 减去 8 byte 时，用一次内存 load 同时读出两者。每次插入或探测都会查看状态，键则用于解决键冲突。哈希值仅在 resize 时用于避免重算；resize 远少于插入与探测，故把哈希放在 bucket 末尾不会影响总体连接或聚合性能。
@@ -264,7 +259,7 @@ ROF 在需要随机访问、且访问结构大于 cache 的算子输入处安装
 
 ![图 7](assets/manual-figure-07-hash-table-data-structure.png)
 
-图 7：hash table 数据结构。bucket 以 status、key、value、hash 布局，支持 cache-friendly probe。
+图 7：哈希表数据结构——DBMS 用于连接的开放寻址哈希表概览（包含 $B_N$ 个 bucket）。
 
 ROF 可搭配任意软件预取方法，本文选择 GP 有四个原因。第一，GP 代码比 SPP 和 AMAC 更容易生成。第二，GP 天然在各代码步骤之间提供组级同步边界，插入重复键值对时可借此解决潜在数据竞争。第三，文献 [14] 表明 SPP 相对 GP 只带来很小提升，却需要更复杂的代码结构。第四，开放寻址加线性探测意味着每条元组在插入或探测时恰好发生一次随机哈希表访问，只有重复值处理需要两次；即便数据倾斜，同一组中的元组仍有相同随机访问次数，因而 AMAC 的提前换出机制不会比 GP 更有优势。
 
@@ -298,119 +293,127 @@ TPC-H 共 22 条查询，我们选择 Q1、Q3、Q4、Q5、Q6、Q13、Q14 和 Q19
 
 ![图 8](assets/manual-figure-08-tpch-query-plans.png)
 
-图 8：TPC-H 查询计划及 pipeline。图中标出 Q1、Q3、Q13、Q14 的高层计划和 pipeline 边界。
+图 8：带流水线标注的 TPC-H 查询计划——我们在实验中评估并深入分析的 TPC-H 查询子集的高层查询计划。每个计划都标注了各自的流水线 [30]。
 
 ### 5.2 基线比较
 
 第一组实验采用 HyPer [30] 等查询编译 DBMS 的以数据为中心的方法（data-centric）作为 baseline，再执行启用 ROF 的同一批查询，以衡量第 4 节所述预取和向量化优化能带来的提升。
 
-图 9 比较 Peloton 以数据为中心的编译引擎启用与不启用 ROF 的结果。除 Q1 外，其余七条查询均加速 1.7-2.5 倍。Q1 的特殊原因在 5.3 节详述：它的聚合哈希表只有 4 项、可驻留 L1，预取指令反而带来成本；准确统计应避免这项优化。
+图 9 展示了我们的执行引擎（实现了以数据为中心的查询编译引擎 [30]）在启用与未启用 ROF 技术时的性能。如图 9 所示，在八条查询中的七条上（即除 Q1 之外的全部查询，我们将在下文详细讨论 Q1），ROF 技术带来了 1.7 倍到 2.5 倍的性能提升。
 
 ![图 9](assets/manual-figure-09-baseline-comparison.png)
 
-图 9：基线比较。ROF optimized 版本在大多数 TPC-H 查询上显著降低执行时间。
+图 9：基线比较——使用常规查询编译（baseline）与使用 ROF（optimized）时的查询执行时间。
 
 ### 5.3 优化分解
 
-论文逐个查询分解 ROF 优化。每个图的 baseline 是未使用 ROF 的执行，后续 O1、O2 等优化是累积应用的。
+为了更好地理解 ROF 如何影响性能，我们现在对图 9 所评估的 TPC-H 查询子集展开案例研究。限于篇幅，我们仅详细讨论所评估的八条 TPC-H 查询中的五条；所得结论同样适用于其余查询。图 10 至图 14 展示了随着我们在查询树中逐步将 ROF 应用于更多算子，每条查询的执行时间（按图 8 原始查询计划中各条流水线的耗时分解）。最左侧的柱条为基线执行（未启用 ROF），下一柱条将 ROF 应用于一个算子，再之后的柱条在此基础上叠加对更多算子的 ROF 应用。这些优化是累积的，且每一项都与前一项正交。我们在每幅图下方的表格中给出这些优化的详细说明。
 
-图 10 是 Q1 case study。ROF 相对 baseline 只提高 1.04 倍。绝大部分时间在 P1 的选择与聚合中；P2 把聚合结果物化到用于排序的内存堆，P3 执行排序，二者合计不足执行时间的 0.3%，在图中几乎不可见。
+**Q1 案例研究：** ROF 对该查询仅带来微弱提升（1.04 倍）。Q1 的绝大部分执行时间耗费在 P1，即选择与聚合上；P2 和 P3 在图 10 中几乎不可见：将聚合结果物化到内存堆（为排序做准备）以及排序本身合计耗时不足执行时间的 0.3%。
 
-O1 在 P1 的 LineItem 谓词后加入边界，并把标量谓词改为 SIMD 检查。该谓词选择率高达 98%，SIMD 的较低 CPI 收益被把几乎所有有效 ID 复制进输出向量的冗余开销抵消，因此延迟只略微降低。更重要的是，扫描只占 P1 总时间的 4%，其余 96% 在聚合。即使 AVX2 256-bit 对扫描达到理论最高 8 倍加速，整条查询也最多加速 1.036 倍。
+在第一项优化（O1）中，planner 将 LineItem 表上的谓词转换为 SIMD 扫描：在 P1 的 $\sigma$ 之后加入阶段边界，并把标量谓词求值改为 SIMD 检查。然而该谓词几乎匹配整张表（通过率高达 98%）。在如此高的通过率下，SIMD 谓词求值带来的数据级并行收益（即更低的 CPI）会被把有效 ID（冗余地）复制到输出向量的开销抵消，因此这里 SIMD 只带来微弱的延迟降低。更重要的是，扫描部分仅占 P1 总时间的 4%，其余 96% 耗费在聚合 $\Gamma$ 中。这意味着即便使用 AVX2 256-bit 寄存器对扫描达到 8 倍的理论最高加速，整条查询也最多只能加速 1.036 倍。
 
-O2 复用 SIMD 扫描写入 $\Xi$ 的阶段向量，为聚合 build 阶段预取哈希 bucket。结果查询反而变慢，因为聚合哈希表只有 4 项，足以放进 L1 cache，无需预取；调用预取指令的成本不可忽略。这个结果说明准确查询统计很重要：错误估计会让 planner 为预取安装不必要的 ROF 阶段边界并降低性能。
+第二项优化（O2）复用 SIMD 扫描写入 $\sigma$ 输出阶段向量 $\Xi$ 的结果，在聚合 $\Gamma$ 的 build 阶段预取哈希表条目。但图 10 显示预取反而使查询变慢： $\Gamma$ 的哈希表足够小（只有 4 项），可以完全放进 CPU 的 L1 cache，因而无需预取；DBMS 调用预取指令的开销不可忽略，从而导致性能下降。O2 凸显了准确查询统计信息的重要性：不准确的统计信息会导致 planner 错误地安装 ROF 阶段边界以启用预取，反而降低性能。
 
 ![图 10](assets/manual-figure-10-q1-case-study.png)
 
-图 10：Q1 case study。ROF 优化对 Q1 帮助有限，主要瓶颈仍在选择和聚合。
+图 10：Q1 案例研究——应用于图 8a 所示 TPC-H Q1 查询计划的 ROF 优化分解。
 
 | 优化 | 修改 | 说明 |
 |---|---|---|
-| O1 | $P_1\Rightarrow(\mathrm{LineItem}\to\sigma\to\Xi\to\Gamma)$ | 对谓词 $\sigma$ 应用 SIMD。 |
-| O2 | - | 使用 $\Xi$ 为 $\Gamma$ build 阶段预取 bucket。 |
+| O1 | $P_1 \Rightarrow (\mathrm{LineItem} \to \sigma \to \Xi \to \Gamma)$ | 对谓词 $\sigma$ 应用 SIMD。 |
+| O2 | — | 使用 $\Xi$ 在 $\Gamma$ 的 build 阶段预取 bucket。 |
 
-图 11 是 Q3 case study。简单 SIMD 谓词优化（O1、O2、O5）只带来小幅收益；更重要的是在 hash table probe 前插入 staging vector 并进行预取（O3、O4、O6）。
+**Q3 案例研究：** Q3 是我们评估的 TPC-H 工作负载中最复杂的一条查询，因此也提供了最多应用 ROF 技术的机会。从图 11 的测量结果中首先可以观察到，应用 SIMD 谓词求值的优化（即 O1、O2 和 O5）都只带来微弱的性能提升。这是因为流水线 P1、P2 和 P3 中的大部分时间并非花在扫描表数据上，而是花在连接 $\bowtie_1$ 和 $\bowtie_2$ 上：P1 中大约 1% 的时间用于过滤 `Customer` 元组，P2 中 3.7% 用于扫描和过滤 `Orders` 表，P3 中 7% 用于扫描 `LineItem` 表。尽管对这些算子使用 SIMD 能带来一定收益，但并没有触及主要瓶颈。
 
-Q3 三个 scan/filter 仅占相应 pipeline 的约 1%、3.7%、7%；O3 对第一 join probe prefetch 使 P2 快 1.4 倍，O4 对第二 join build prefetch 使 P2 再快 1.26 倍、全查询 1.14 倍；O6 对最大 LineItem 的 probe prefetch 带 1.38 倍，全部优化累计约 1.61 倍。
+相比之下，更复杂且内存密集的算子能带来更大的性能提升，即在连接 $\bowtie_1$ 或 $\bowtie_2$ 的 build 或 probe 阶段预取哈希表 bucket 的优化（O3、O4 和 O6）。O3 利用 $\sigma_2$ 上的 SIMD 谓词写入的暂存向量，为 $\bowtie_1$ 的 probe 阶段预取哈希表 bucket，这使 P2 加速 1.4 倍。O4 在此基础上于连接 $\bowtie_1$ 之后引入第二个阶段边界；该第二阶段在连接 $\bowtie_2$ 的 build 阶段预取哈希表 bucket。O4 的预取使 P2 的执行时间提升 1.26 倍，使整条查询提升 1.14 倍。
+
+Q3 中最后也是最重要的一项优化是 O6，因为它凸显了 ROF 方法的优势。尽管在 `LineItem`（该查询中最大的表）上使用 SIMD 进行谓词求值仅使性能提升 1.02 倍，但利用由此产生的输出向量在 $\bowtie_2$ 的 probe 阶段执行预取，却带来了 1.38 倍的提升。总体而言，我们发现在整个查询计划中应用 ROF 优化最多可带来 1.61 倍的性能提升，其中大部分收益来自预取。
 
 ![图 11](assets/manual-figure-11-q3-case-study.png)
 
-图 11：Q3 case study。Q3 的主要收益来自 join probe 前后的 staging 和 prefetching。
+图 11：Q3 案例研究——应用于图 8b 所示 TPC-H Q3 查询计划的 ROF 优化分解。
 
 | 优化 | 修改 | 说明 |
 |---|---|---|
-| O1 | $P_1\Rightarrow(\mathrm{Customer}\to\sigma_1\to\Xi_1\to\bowtie_1)$ | 对 `Customer` 的谓词 $\sigma_1$ 应用 SIMD。 |
-| O2 | $P_2\Rightarrow(\mathrm{Orders}\to\sigma_2\to\Xi_2\to\bowtie_1\to\bowtie_2)$ | 对 `Orders` 的谓词 $\sigma_2$ 应用 SIMD。 |
-| O3 | - | 使用 $\Xi_2$ 为 $\bowtie_1$ probe 阶段预取 bucket。 |
-| O4 | $P_2\Rightarrow(\mathrm{Orders}\to\sigma_2\to\Xi_2\to\bowtie_1\to\Xi_3\to\bowtie_2)$ | 使用 $\Xi_3$ 为 $\bowtie_2$ build 阶段预取 bucket。 |
-| O5 | $P_3\Rightarrow(\mathrm{LineItem}\to\sigma_3\to\Xi_4\to\bowtie_2\to\mathrm{Sort})$ | 对谓词 $\sigma_3$ 应用 SIMD。 |
-| O6 | - | 使用 $\Xi_4$ 为 $\bowtie_2$ probe 阶段预取 bucket。 |
+| O1 | $P_1 \Rightarrow (\mathrm{Customer} \to \sigma_1 \to \Xi_1 \to \bowtie_1)$ | 对 `Customer` 上的谓词 $\sigma_1$ 应用 SIMD。 |
+| O2 | $P_2 \Rightarrow (\mathrm{Orders} \to \sigma_2 \to \Xi_2 \to \bowtie_1 \to \bowtie_2)$ | 对 `Orders` 上的谓词 $\sigma_2$ 应用 SIMD。 |
+| O3 | — | 使用 $\Xi_2$ 在 $\bowtie_1$ 的 probe 阶段预取 bucket。 |
+| O4 | $P_2 \Rightarrow (\mathrm{Orders} \to \sigma_2 \to \Xi_2 \to \bowtie_1 \to \Xi_3 \to \bowtie_2)$ | 使用 $\Xi_3$ 在 $\bowtie_2$ 的 build 阶段预取 bucket。 |
+| O5 | $P_3 \Rightarrow (\mathrm{LineItem} \to \sigma_3 \to \Xi_4 \to \bowtie_2 \to \mathrm{Sort})$ | 对谓词 $\sigma_3$ 应用 SIMD。 |
+| O6 | — | 使用 $\Xi_4$ 为 $\bowtie_2$ 的 probe 阶段预取 bucket。 |
 
-图 12 是 Q13 case study。Q13 使用文献 [28] 的 group-join 算子。Orders 的 predicate 不能用 SIMD 直接处理，但在 predicate 后建立 stage boundary，仍能通过预取 group-join 的 hash bucket 提升性能。
+**Q13 案例研究：** 这条查询提供了另一个有趣的观察点，因为它表明即使不使用 SIMD、仅使用预取，ROF 仍然能够提升性能。Q13 在 `Orders` 表上包含一个无法用 SIMD 实现的谓词，因为它涉及字符串列上非平凡的 `LIKE` 子句。然而如图 12 所示，通过在谓词 $\sigma$ 之后安装阶段边界，ROF 依然能相比基线提升性能。
 
-O1 对 group-join build/probe prefetch 快 1.34 倍；O2 对 aggregation build prefetch 再快 1.04 倍，累计约 1.5 倍。
+第一项优化（O1）为 group-join $\bowtie$ 的 build 和 probe 两个阶段预取哈希表 bucket；我们实现了文献 [28] 中的 group-join 算子。如前所述，DBMS 在谓词 $\sigma$ 之后安装阶段边界 $\Xi_1$ 。对 `Orders` 的扫描完全是标量执行，其输出写入该阶段的输出向量。由于 build 侧输入（即 `Customer` 表）本身已经从物化状态读取，DBMS 无需新建阶段边界即可在 build 输入上执行预取。O1 相比基线带来 1.34 倍的性能提升。
+
+第二项优化（O2）在聚合 $\Gamma$ 的 build 阶段预取所需的哈希表 bucket。DBMS 再次在 group-join $\bowtie$ 之后安装一个阶段边界 $\Xi_2$ 。这项优化在 O1 基础上进一步提升 1.04 倍性能，相比基线累计提升 1.5 倍。
 
 ![图 12](assets/manual-figure-12-q13-case-study.png)
 
-图 12：Q13 case study。即使谓词本身不能 SIMD 化，ROF 也能通过 prefetching 获益。
+图 12：Q13 案例研究——应用于图 8c 所示 TPC-H Q13 查询计划的 ROF 优化分解。
 
 | 优化 | 修改 | 说明 |
 |---|---|---|
-| O1 | $P_2\Rightarrow(\mathrm{Orders}\to\sigma\to\Xi_1\to\bowtie\to\Gamma)$ | 使用 $\Xi_1$ 为 $\bowtie$ probe 阶段预取 bucket。 |
-| O2 | $P_2\Rightarrow(\mathrm{Orders}\to\sigma\to\Xi_1\to\bowtie\to\Xi_2\to\Gamma)$ | 使用 $\Xi_2$ 为 $\Gamma$ build 阶段预取 bucket。 |
+| O1 | $P_2 \Rightarrow (\mathrm{Orders} \to \sigma \to \Xi_1 \to \bowtie \to \Gamma)$ | 使用 $\Xi_1$ 为 $\bowtie$ 的 build 和 probe 阶段预取 bucket。 |
+| O2 | $P_2 \Rightarrow (\mathrm{Orders} \to \sigma \to \Xi_1 \to \bowtie \to \Xi_2 \to \Gamma)$ | 使用 $\Xi_2$ 在 $\Gamma$ 的 build 阶段预取 bucket。 |
 
-图 13 是 Q14 case study。LineItem 上的谓词选择率约 2%，非常适合转成 SIMD predicate；预取 build/probe 阶段进一步降低 join 成本。
+**Q14 案例研究：** `LineItem` 表上谓词的通过率仅为 2%（高选择性），因此非常适合转换为 SIMD 谓词。为此，planner 在 O1 中于 `LineItem` 谓词 $\sigma$ 之后安装阶段边界 $\Xi$ 。这使 P1 的执行时间提升 1.89 倍，Q14 的整体时间提升 1.37 倍。
 
-SIMD 使 P1 快 1.89 倍、全查询快 1.37 倍；join build/probe prefetch 相对前一步再快 1.45 倍，累计近 2 倍。最终 aggregation 是固定单输出 counter，几乎无成本。
+接着，planner 在 O2 中同时为连接的 build 和 probe 两个阶段启用预取。对于 P1，这是通过复用 O1 中 SIMD 谓词 $\sigma$ 的输出向量 $\Xi$ 实现的；而 P2 不需要额外阶段，因为对 `Part` 表的扫描直接从基表读取。O2 相比前一项优化进一步提升 1.45 倍性能，相比基线累计提升近 2 倍。
+
+我们不对聚合算子 $\Gamma$ 应用任何优化，因为它是静态聚合（即总是只生成单条输出元组）。在生成代码中，该聚合实现为一个简单计数器，因此 P3 无需计算，对查询整体执行时间的贡献几乎为零。
 
 ![图 13](assets/manual-figure-13-q14-case-study.png)
 
-图 13：Q14 case study。低选择率谓词适合 SIMD，后续 join 也受益于 prefetching。
+图 13：Q14 案例研究——应用于图 8d 所示 TPC-H Q14 查询计划的 ROF 优化分解。
 
 | 优化 | 修改 | 说明 |
 |---|---|---|
-| O1 | $P_1\Rightarrow(\mathrm{LineItem}\to\sigma\to\Xi\to\bowtie)$ | 对 `LineItem` 的谓词 $\sigma$ 应用 SIMD。 |
-| O2 | - | 使用 $\Xi$ 和 `Part` 为 join $\bowtie$ 期间预取 bucket。 |
+| O1 | $P_1 \Rightarrow (\mathrm{LineItem} \to \sigma \to \Xi \to \bowtie)$ | 对 `LineItem` 上的谓词 $\sigma$ 应用 SIMD。 |
+| O2 | — | 使用 $\Xi$ 和 `Part` 在连接 $\bowtie$ 期间预取 bucket。 |
 
-图 14 是 Q19 case study。Q19 的第一阶段谓词选择率低于 4%，适合 SIMD；后续 O2/O3 通过 staged prefetching 继续降低 probe 和后续处理成本。
+**Q19 案例研究：** 与 Q14 类似，该查询在 `LineItem` 表上的谓词具有高选择性，只有不到 4% 的元组通过过滤。该谓词是从一个作用在连接 $\bowtie$ 结果上的更大析取谓词中提取出来的。同样，这意味着该谓词很适合 SIMD 求值。因此，O1 在 `LineItem` 谓词 $\sigma_1$ 之后安装阶段边界与输出向量 $\Xi_1$ 。图 14 的结果显示，O1 使整条查询的整体性能提升近 1.6 倍。
 
-O1 使全查询近 1.6 倍；复用其 vector 对 join probe/build prefetch 后，相对前一步再近 1.6 倍，累计约 2.5 倍。
+第二项优化（O2）使用 O1 的输出向量在哈希连接 probe 期间为哈希表 bucket 发出预取指令；同时，O2 也修改了 P1，使其在构建连接 $\bowtie$ 时预取哈希表 bucket。这两项预取共同使 Q19 在 O1 基础上再提升近 1.6 倍性能，相比基线实现提升近 2.5 倍。我们注意到 P3 的耗时贡献几乎为零，因为它是一个不执行计算的静态聚合。
 
 ![图 14](assets/manual-figure-14-q19-case-study.png)
 
-图 14：Q19 case study。Q19 同时受益于低选择率 SIMD 谓词和后续 staging/prefetching。
+图 14：Q19 案例研究——应用于图 2a 所示 TPC-H Q19 查询计划的 ROF 优化分解。
 
 | 优化 | 修改 | 说明 |
 |---|---|---|
-| O1 | $P_2\Rightarrow(\mathrm{LineItem}\to\sigma_1\to\Xi_1\to\bowtie\to\sigma_2\to\Gamma)$ | 对 `LineItem` 的谓词 $\sigma_1$ 应用 SIMD。 |
-| O2 | - | 使用 $\Xi_1$ 为 $\bowtie$ probe 阶段预取 bucket。 |
-| O3 | $P_2\Rightarrow(\mathrm{LineItem}\to\sigma_1\to\Xi_1\to\bowtie\to\Xi_2\to\sigma_2\to\Xi_3\to\Gamma)$ | 在每对算子之间插入 staging point。 |
+| O1 | $P_2 \Rightarrow (\mathrm{LineItem} \to \sigma_1 \to \Xi_1 \to \bowtie \to \sigma_2 \to \Gamma)$ | 对 `LineItem` 上的谓词 $\sigma_1$ 应用 SIMD。 |
+| O2 | — | 使用 $\Xi_1$ 在 $\bowtie$ 的 probe 阶段预取 bucket。 |
+| O3 | $P_2 \Rightarrow (\mathrm{LineItem} \to \sigma_1 \to \Xi_1 \to \bowtie \to \Xi_2 \to \sigma_2 \to \Xi_3 \to \Gamma)$ | 在每对算子之间插入暂存点。 |
 
 ### 5.4 向量宽度敏感性
 
-此前实验对每条查询都使用最佳 vector size 和 prefetch group size。这里固定 prefetch group 为 16，为八条查询选取最佳 staged plan，再把全部输出向量的容量从 64 改到 256K 条元组，以衡量阶段输出宽度的影响。
+在前述实验中，我们为各条查询使用了最优的向量大小与预取组大小。现在我们分析 ROF 模型对这两个配置参数的敏感性。我们的评估表明这两个参数彼此独立，因此下文将分别考察它们。我们首先测量阶段输出向量大小对查询整体性能的影响：为八条 TPC-H 查询选取各自最优的分阶段计划，将预取组大小固定为 16，随后将每个计划中所有输出向量的大小从 64 变化到 256K 条元组。
 
-图 15 显示，除 Q3 外其余查询对 vector width 基本不敏感。Q14 和 Q19 虽然都从 SIMD 获得很大收益，宽度变化却不显著：它们的扫描选择率分别很低，Q14 为 2%，Q19 为 4%，SIMD 已把主要瓶颈推到后续阶段。Q14 的瓶颈主要是 join probe，Q19 则主要是 join build；两者都要访问超过 cache 的哈希表，即使有预取，额外内存延迟仍占计划执行时间的大头。
+图 15 的结果显示，除一条查询（Q13；译注：原文此处写作 Q13，但据图 15 及下文两段分析可知，Q13 并不敏感，唯一随向量宽度增大而改善的查询实为 Q3）之外，其余所有查询都对阶段输出向量的大小不敏感。这一点对 Q14 和 Q19 尤为值得注意，因为前一项实验表明它们都从 SIMD 向量化中获益匪浅。原因在于它们的扫描具有高选择性（Q14 在 Orders 表上通过率为 2% [译注：原文此处写作 Orders 表；但据图 8d、第 5.3 节及图 13，Q14 该 2% 谓词实为 LineItem 表上的扫描谓词]，Q19 在 LineItem 表上通过率为 4%），因此使用 SIMD 会将主要瓶颈转移到各自流水线的下一阶段。对 Q14 而言主要是连接的 probe 侧，而对 Q19 则是连接的 build 侧。即便通过预取有所缓解，访问超出 cache 容量的哈希表所带来的额外延迟仍占据其执行计划中最大的时间开销。
 
-Q1 也不敏感，但原因不同：LineItem 上超过 98% 的元组通过谓词，P1 的瓶颈不是 SIMD 扫描，而是聚合；增大 vector 不会改善聚合。Q13 的主要瓶颈是 Orders 表 `o_comment` 列上的 `LIKE`，该谓词不能 SIMD 化；输出向量只用于后续 probe 的哈希 bucket 预取，而 group size 16 已足以饱和硬件的内存级并行，进一步增大 vector 没有帮助。
+Q1 同样对向量大小不敏感，但原因略有不同：在该查询中，`LineItem` 表里有超过 98% 的元组满足谓词，因此第一条流水线的主要瓶颈不在 SIMD 扫描，而在聚合。该聚合无法从更大的向量中获益，所以 Q1 不受该配置参数变化的影响。
 
-唯一随宽度改善的是 Q3，但超过 16K 后也不再提升。其 LineItem SIMD 扫描谓词约有 54% 选择率，较大的向量让执行在 SIMD 阶段连续停留更久，并减少最外层循环迭代。一般来说，较大向量可减少最外层迭代次数，对低选择率扫描有利；对含连接的查询则帮助有限，因为现代 CPU 可同时维持的内存引用数量有限，查询很快从计算受限转为内存受限。
+对于 Q13，查询计划的主要瓶颈是对 `Orders` 表 `o_comment` 列上 `LIKE` 子句的求值。由于 DBMS 无法用 SIMD 执行该谓词，增大该谓词输出向量的大小并无帮助。系统改为用该向量在后续 probe 中预取哈希表 bucket；但既然计划已经采用了 16 的分组大小，系统已足以饱和硬件的内存级并行，因此更大的向量同样没有帮助。
+
+唯一随向量宽度增大而性能改善的查询是 Q3。结果显示该查询在向量变大时略有受益，但向量大小超过 16K 条元组后便不再进一步提升。这是因为 `LineItem` 表上的 SIMD 扫描可以在更大范围的元组上持续停留在 SIMD 代码阶段：该谓词的通过率约为 54%，因此使用更大的向量可以减少最外层循环的迭代次数。一般而言，更大的向量会减少最外层循环的总迭代次数，这对带有低选择性（即过滤较弱、通过率较高）谓词的扫描查询很有帮助；但对包含连接的查询则无法提升性能，因为现代 CPU 仅支持有限数量的未完成内存引用，使查询比 CPU 受限更快地进入内存受限状态。
 
 ![图 15](assets/manual-figure-15-vector-width.png)
 
-图 15：vector width 敏感性。多数查询在较宽范围内稳定，Q3 会随 vector 增宽小幅改善并在 16K 后饱和。
+图 15：向量宽度敏感性——改变 ROF 阶段输出向量中存储的最大元组数时，各 TPC-H 查询的平均执行时间。
 
 ### 5.5 预取距离敏感性
 
-我们再次使用第 5.2 节为每条查询选出的最佳 staged plan，并把输出向量宽度固定为第 5.4 节得到的最优值；随后把 prefetch group 从 0（禁用预取）调到 256 条元组。
+接下来我们分析改变 ROF 模型预取组大小时 DBMS 的性能。我们再次使用第 5.2 节为每条查询生成的最佳分阶段计划，此次将输出向量大小固定为第 5.4 节所确定的各查询最优配置，然后将分组大小从 0（禁用预取）变化到 256 条元组。
 
-图 16 显示，除 Q1 和 Q6 外，group size 对所有查询都有强烈影响。Q6 只有顺序扫描，性能自然不随预取组变化。Q1 唯一被预取的数据结构是可驻留 L1 的聚合哈希表，因而 group 为 0 时最快；不过其弱谓词仍能使用 SIMD，综合图 9 和图 10，ROF 并没有让 Q1 整体退化。
+图 16 的结果显示，除 Q1 和 Q6 外，预取组大小对所有查询的性能都有强烈影响。Q6 只包含顺序扫描，因此其性能在不同预取组大小下保持恒定。在前一节中我们表明 Q1 对输出向量大小不敏感，现在又看到 Q1 同样不受这一参数影响。我们将此归因于 Q1 中唯一被预取的数据结构（即聚合哈希表）能够装入 CPU 的 L1 cache。事实上，图 16 显示 Q1 在完全不预取时执行时间最低。这表明弱谓词与小哈希表的组合使得 Q1 不适合采用 ROF。不过我们注意到，ROF 并未降低 Q1 的性能（见图 9 和图 10），因为该谓词尽管过滤较弱，仍可使用 SIMD 向量化。
 
-其余查询随 group 增大而加速，直到 16 后趋于饱和。实验 CPU 每核最多有 10 个未完成 L1 cache reference，直觉上 group 10 已应饱和 memory-level parallelism，实测最优值却是 16。原因是本文 GP 实现还受指令数约束：更大的组会减少最外层循环迭代，从而降低总指令数；超过 16 后 CPU 已经饱和，继续增大不再改善性能。
+我们的第二项观察是，所有查询都随分组增大而加速，直到 16 条元组后趋于饱和。实验所用 CPU 每核最多支持 10 个未完成 L1 cache 引用，因此直觉上最优分组大小应为 10，因为这已足以饱和 CPU 的内存级并行。然而实测最优分组大小却是 16。这是因为我们实现的 GP 技术同样受限于指令数：更大的分组可以减少最外层循环的迭代次数，从而降低总指令数；但分组超过 16 后不再带来提升，因为此时 DBMS 已经使 CPU 饱和。
 
 ![图 16](assets/manual-figure-16-prefetch-distance.png)
 
-图 16：prefetch distance 敏感性。group prefetch size 增大到一定值后，性能收益趋于饱和。
+图 16：预取距离敏感性——改变 ROF 模型的分组预取大小时，各 TPC-H 查询的执行时间。
 
 ### 5.6 多线程执行
 
@@ -418,13 +421,13 @@ Q1 也不敏感，但原因不同：LineItem 上超过 98% 的元组通过谓词
 
 图 17 表明，ROF 的向量化与预取可以配合多线程执行。所有查询从 1 线程变为 2 线程时，执行时间反而出现跳升，这是多线程所需 bookkeeping 与同步的固定开销，与 ROF 无关。哈希连接 build 侧结束于同步 barrier：执行线程等待 coordinator 构建 global hash table。线程数少时，这项开销大于并行收益；线程更多后才被摊薄。
 
-Q1 是高选择率谓词的 CPU-bound 查询，ROF 仍无改善，与第 5.3-5.5 节一致。Q1 随线程数增加持续加速，直到 20 个核全部利用并耗尽内存带宽。其余七条查询的加速趋势相近。虽然每个执行线程只构建一个较小的 thread-local hash table，coordinator 的 global table 始终超出 CPU cache；连接 probe 侧通常比 build 侧大一个数量级，因此 Q3、Q13、Q14、Q19 等查询使用 ROF 预取后，仍比 baseline 快 1.5-1.61 倍。
+图 17a 显示，ROF 并未改善 Q1，因为它是一条谓词通过率极高（98%，过滤很弱）的 CPU 受限查询，这印证了第 5.3 至 5.5 节的结论。使用多线程执行 Q1 随线程数增加持续加速，直到 20 个核全部利用并饱和内存带宽。其余七条查询随线程数增加呈现相似的加速趋势。虽然每个执行线程只构建一个较小的 thread-local hash table，但 coordinator 线程构建的全局哈希表始终超出 CPU cache 大小；由于连接的 probe 侧通常比 build 侧大一个数量级，图 17b 以及图 17f 至 17h（Q3、Q13、Q14 和 Q19）显示，使用带预取的 ROF 仍比 baseline 快 1.5–1.61 倍。
 
 Q3 和 Q13 在超过 10 线程后出现轻微执行时间抖动，原因是双路 CPU 的 NUMA 效应（每个 socket 10 核）。两者都采用 group hash join，DBMS 在 build 和 probe 阶段使用同一个物化哈希表，并用 64-bit compare-and-swap 串行化对表的并发更新；不同 NUMA region 的 CPU 访问 global table 中计数器时延迟不同。Q5 也出现该效应，因为它需要探测两张 global hash table，即四次随机内存访问。尽管如此，ROF 仍约快 1.5 倍。
 
 ![图 17](assets/manual-figure-17-multithreaded-execution.png)
 
-图 17：多线程执行。ROF optimized 版本在多数查询和线程数下低于 baseline。
+图 17：多线程执行——启用与未启用 ROF 模型时，Peloton 使用多线程执行查询的性能。
 
 ### 5.7 系统比较
 
@@ -434,7 +437,7 @@ Q3 和 Q13 在超过 10 线程后出现轻微执行时间抖动，原因是双�
 
 ![图 18](assets/manual-figure-18-system-comparison.png)
 
-图 18：系统比较。Peloton optimized 代表启用 ROF 后的配置，与 Vector、HyPer 和 Peloton baseline 比较。
+图 18：系统比较——Vector、HyPer 以及启用和未启用 ROF 模型的 Peloton 在 TPC-H 基准测试中的性能评估。
 
 图 18 的逐查询结果如下。
 
@@ -442,12 +445,10 @@ Q3 和 Q13 在超过 10 线程后出现轻微执行时间抖动，原因是双�
 - Q3：Peloton ROF 分别比 Vector 和 HyPer 快 1.8 倍、1.5 倍；未启用 ROF 的 Peloton 与 HyPer 相近，因为二者都生成推送式编译查询。Q3 有两次连接；若不通过早期物化做分区，两张哈希表都无法驻留 cache，每次查表都会 miss。ROF 让不同元组的计算与内存访问重叠，从而隐藏延迟。基于 radix partition 的连接也能缓解该问题，但文献 [36] 表明，连接后为后续算子收集属性的开销会抵消 in-cache join 的收益。Vector 对 LineItem 谓词使用 SIMD，而实验所用 HyPer 版本没有 SIMD scan；后续工作 [25] 才补上该能力。
 - Q4：Peloton ROF 分别比 Vector 和 HyPer 快 1.8 倍、1.2 倍。Peloton baseline 与 Vector 相近，但慢于 HyPer，原因是 HyPer 用 SIMD（SSE4）实现的 CRC32 求哈希，而 Peloton 的 MurmurHash3 计算更重。ROF 的预取收益部分被复杂哈希的额外指令抵消，不过相对 Peloton baseline 仍提升两倍以上。
 - Q5：Peloton ROF 约比 Vector 快 3.4 倍，比 HyPer 快 1.1 倍。Q5 是包含五张大表的五路连接，物化连接表会超过 cache，因而预取格外重要。ROF 相对 Peloton baseline 提升两倍以上，但只略胜 HyPer；同样是因为 HyPer 的 CRC32 哈希更简单。LineItem 扫描在探测 Orders 哈希表前没有过滤，Peloton 的大量时间耗在哈希计算，更高的指令数抵消部分预取收益。
-- Q6：Peloton ROF 分别比 Vector 和 HyPer 快 5.4 倍、2.3 倍。Q6 是带 1.2% 高选择性谓词的顺序扫描，SIMD 谓词求值在 Peloton 中带来两倍以上提升。所用 HyPer 版本不含 SIMD 优化 [25]，若加入后预计也能获得类似收益。
+- Q6：Peloton ROF 分别比 Vector 和 HyPer 快 5.4 倍、2.3 倍。Q6 是带有高选择性谓词（通过率 1.2%）的顺序扫描，SIMD 谓词求值在 Peloton 中带来两倍以上提升。所用 HyPer 版本不含 SIMD 优化 [25]，若加入后预计也能获得类似收益。
 - Q13：Peloton baseline 慢于 Vector；启用 ROF、消除连接中的 cache miss 代价后，约比 Vector 快 1.4 倍。该查询大部分时间在 Orders 表扫描，因为其中包含 `LIKE`；性能很大程度取决于字符串匹配实现。Peloton 使用假定输入干净的简单比较，Vector 和 HyPer 较慢，我们推测二者可能使用了能处理破损 UTF 编码等异常数据的更复杂实现。
 - Q14：LineItem 上的高选择性扫描适合 SIMD。Peloton ROF 和 Vector 可利用这一点，HyPer 的实验版本与 Peloton baseline 只能做标量扫描。Peloton 和 Vector 使用 hash join，HyPer 使用 index nested-loop join；因此 Peloton baseline 还要承担 probe 时遍历重复链的开销，慢于 HyPer。加入 SIMD scan，并对 join build/probe 两侧预取后，Peloton ROF 分别比 Vector 和 HyPer 快 3.9 倍、1.35 倍。
 - Q19：与 Q14 类似，LineItem 上也有高选择性扫描。相关属性基数足够低，Peloton 使用 dictionary encoding，ROF 将标量扫描变成 SIMD 向量扫描；Vector 也自动压缩字符串。再加入预取和暂存后，Peloton ROF 分别比 Vector 和 HyPer 快 6 倍、8 倍。
-
-综合实验，宽松融合最多把 OLAP 查询执行时间降低 2.2 倍，并相对其他内存 DBMS 达到最高 1.8 倍的整体性能收益。完全融合并非查询编译的终点；现代硬件上，适度物化有时更优。
 
 ## 6. 相关工作
 
@@ -471,13 +472,9 @@ Tupleware [15] 是分布式 DBMS，可把由 UDF 组成的工作流自动编译�
 
 MapD [39] 是针对只读查询的 GPU 加速 DBMS，使用 C++/LLVM 混合引擎。查询专用例程和谓词表达式先编译成 LLVM IR，再通过 Nvidia 的中间 NVVM IR JIT 编译成 GPU 本地代码。与 MemSQL 类似，它会提取常量，避免输入参数变化时重新编译；实现上用生成的 IR 作为哈希表键，把 IR 映射到已 JIT 的查询代码。
 
-ROF 与上述工作的区别，是在同一个编译执行模型中有选择地保留算子融合，并借助 cache-resident 暂存向量统一支持 SIMD 与显式预取；planner 还会根据谓词能力和数据结构大小决定边界位置。
-
 ## 7. 结论
 
-本文提出面向内存 OLAP DBMS 的宽松算子融合查询处理模型。DBMS 在计划中设置暂存点，把中间结果短暂物化到 cache-resident buffer；这些缓冲区让系统能用向量化与软件预取共同利用元组间并行，在数据集超过 CPU cache 时也可采用原先无法在完全融合计划中使用的优化。
-
-我们在 Peloton 内存 DBMS 中实现 ROF，实验显示其最多将 OLAP 查询执行时间降低 2.2 倍；与 HyPer 和 Actian Vector 相比，执行时间最多降低到带来 1.8 倍性能收益。核心观点是算子融合应服务于性能，而不是成为绝对原则：对 cache-resident 查询，完全融合能减少开销；对内存延迟主导查询，适度暂存能暴露元组间并行，使 SIMD 和预取发挥作用。
+我们提出了面向内存 OLAP DBMS 的宽松算子融合查询处理模型。借助 ROF，DBMS 可以在查询计划中引入暂存点，将中间结果临时物化到可驻留 cache 的缓冲区中。这类缓冲区使 DBMS 能够综合运用向量化与软件预取等优化来挖掘元组间并行性，从而支持更快的 OLAP 查询执行，并在数据集超出 CPU 各级 cache 容量时也能使用此前无法施展的向量化优化。我们在 Peloton 内存 DBMS 中实现了 ROF 模型，实验表明其可将 OLAP 查询的执行时间最多降低 2.2 倍；此外，我们将采用 ROF 的 Peloton 与另外两个内存 DBMS（HyPer 和 Actian Vector）进行了对比，结果显示其执行时间可降低 1.8 倍。
 
 ## 致谢
 

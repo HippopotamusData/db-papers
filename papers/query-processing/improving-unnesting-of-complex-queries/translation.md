@@ -71,15 +71,15 @@ $$
 L \mathbin{\Join^{\mathrm{dep}} _ p} R := \lbrace{}l \circ r \mid l \in L \land r \in R(l) \land p(l \circ r)\rbrace{}.
 $$
 
-依赖连接使连接左侧在右侧可见。存在相关关系时，使用依赖连接不是可选项。例如，若写成 $L \Join (\sigma _ {L.x\lt{}R.y}(R))$，表达式 $\sigma _ {L.x\lt{}R.y}(R)$ 中的 $L.x$ 未定义，会产生类型错误；改用依赖连接后， $L.x$ 得到绑定并可在右侧使用。所有连接变体都有对应的依赖版本，例如依赖左半连接和依赖左外连接；在每一种依赖版本中，右侧都要为左侧每个元组求值。
+依赖连接使连接左侧在右侧可见。存在相关关系时，使用依赖连接不是可选项。例如，若写成 $L \Join (\sigma _ {L.x\lt{}R.y}(R))$，表达式 $\sigma _ {L.x\lt{}R.y}(R)$ 中的 $L.x$ 未定义，会产生类型错误；若改用依赖连接写成 $L \mathbin{\Join^{\mathrm{dep}}} (\sigma _ {L.x\lt{}R.y}(R))$， $L.x$ 就会得到绑定并可供使用。所有连接变体都有对应的依赖版本，即左半连接（ $\ltimes$ ）、左外连接（ $\Join^{\mathrm{left}}$ ）等分别对应依赖左半连接（ $\ltimes^{\mathrm{dep}}$ ）、依赖左外连接（ $\Join^{\mathrm{dep,left}}$ ）等；在所有这些变体中，右侧都要为左侧每个元组求值。
 
-为简化对可用属性和所需属性的推理，引入如下记号。若 $T$ 是关系代数表达式， $A(T)$ 表示该表达式产生的属性集合；例如， $A(R)$ 包含 $R.y$。如果某个属性被使用，却不是由其输入（或更高层的依赖连接）提供，它就是自由变量，用 $F(T)$ 表示。在本例中， $F(R)=\varnothing$，而
+为简化对可用属性和所需属性的推理，引入如下记号。若 $T$ 是关系代数表达式， $\mathcal{A}(T)$ 表示该表达式产生的属性集合；例如， $\mathcal{A}(R)$ 包含 $R.y$。如果某个属性被使用，却不是由其输入（或更高层的依赖连接）提供，它就是自由变量，用 $\mathcal{F}(T)$ 表示。在本例中， $\mathcal{F}(R)=\varnothing$，而
 
 $$
-F(\sigma _ {L.x\lt{}R.y}(R))=\lbrace{}L.x\rbrace{}.
+\mathcal{F}(\sigma _ {L.x\lt{}R.y}(R))=\lbrace{}L.x\rbrace{}.
 $$
 
-当 $F(T)$ 非空时，代数表达式不能直接求值，必须先绑定所有值。可以在表达式上方放置一个提供这些属性的依赖连接，也可以改写表达式以消除自由变量。
+当 $\mathcal{F}(T)$ 非空时，代数表达式不能直接求值，必须先绑定所有值。可以在表达式上方放置一个提供这些属性的依赖连接，也可以改写表达式以消除自由变量。
 
 在 SQL 到关系代数的规范翻译中，每个子查询都通过依赖连接加入外层查询；标量子查询则使用依赖单连接 [NLK17]。这样内层查询就能访问外层属性，但代价是依赖连接的二次运行时间。因此，查询去嵌套问题可以表述为：
 
@@ -89,7 +89,7 @@ $$
 
 $$
 L \mathbin{\Join^{\mathrm{dep}}} R \equiv L \Join R
-\quad\text{if}\quad A(L)\cap F(R)=\varnothing.
+\quad\text{if}\quad \mathcal{A}(L)\cap \mathcal{F}(R)=\varnothing.
 $$
 
 通常假定所有依赖连接都是非平凡的。下面讨论一种消除其余依赖连接的自底向上策略。
@@ -108,6 +108,8 @@ WHERE EXISTS (
 );
 ```
 
+![EXISTS 相关子查询对应的依赖半连接代数树](assets/exists-dependent-semijoin.png)
+
 该查询会被翻译为依赖半连接，但显然可以把过滤条件上拉到半连接中，得到普通半连接 $R \ltimes _ {R.x=S.y} S$，从而消除依赖。[NK15] 把这种处理称为简单去嵌套，并总是优先尝试它。
 
 如果简单去嵌套不足以消除依赖连接，算法会使用第二种更复杂但能处理任意查询的策略。其第一个观察是：对于相关子查询，无须为外层查询的每个元组求值内层查询，只须为自由变量的每种可能绑定求值一次。可以计算自由变量的绑定域 $D$，并用它驱动依赖连接：
@@ -118,7 +120,7 @@ L \mathbin{\Join^{\mathrm{dep}}} R
 L \Join _ {\mathrm{natural}\ D}
 \left(D \mathbin{\Join^{\mathrm{dep}}} R\right),
 \qquad
-D:=\Pi _ {A(L)\cap F(R)}(L).
+D:=\Pi _ {\mathcal{A}(L)\cap \mathcal{F}(R)}(L).
 $$
 
 这里的 $\Join _ {\mathrm{natural}\ D}$ 表示在 $D$ 中同时出现在连接两侧的属性上做自然连接，并使用 `IS` 语义：`NULL` 被视为一个独立值，两个 `NULL` 相等。
@@ -129,18 +131,20 @@ $$
 \begin{aligned}
 D\Join^{\mathrm{dep}}(\sigma_p(T)) &\rightarrow \sigma_p(D\Join^{\mathrm{dep}}T),\\
 D\Join^{\mathrm{dep}}(T_1\Join_pT_2) &\rightarrow (D\Join^{\mathrm{dep}}T_1)\Join_pT_2
-&&\text{if }F(T_2)\cap A(D)=\varnothing,\\
+&&\text{if }\mathcal{F}(T_2)\cap \mathcal{A}(D)=\varnothing,\\
 D\Join^{\mathrm{dep}}(T_1\Join_pT_2) &\rightarrow T_1\Join_p(D\Join^{\mathrm{dep}}T_2)
-&&\text{otherwise if }F(T_1)\cap A(D)=\varnothing,\\
+&&\text{otherwise if }\mathcal{F}(T_1)\cap \mathcal{A}(D)=\varnothing,\\
 D\Join^{\mathrm{dep}}(T_1\Join_pT_2) &\rightarrow
 (D\Join^{\mathrm{dep}}T_1)\Join _ {p\land\mathrm{natural}D}(D\Join^{\mathrm{dep}}T_2)
 &&\text{otherwise},\\
-D\Join^{\mathrm{dep}}(T_1\mathbin{\Join^{\mathrm{outer}} _ p}T_2) &\rightarrow
-(D\Join^{\mathrm{dep}}T_1)\mathbin{\Join^{\mathrm{outer}} _ {p\land\mathrm{natural}D}}(D\Join^{\mathrm{dep}}T_2),\\
+D\Join^{\mathrm{dep}}(T_1\mathbin{\Join^{\mathrm{full}} _ p}T_2) &\rightarrow
+(D\Join^{\mathrm{dep}}T_1)\mathbin{\Join^{\mathrm{full}} _ {p\land\mathrm{natural}D}}(D\Join^{\mathrm{dep}}T_2),\\
 D\Join^{\mathrm{dep}}(\Gamma _ {A;agg}(T)) &\rightarrow
-\Gamma _ {A\cup A(D);agg}(D\Join^{\mathrm{dep}}T).
+\Gamma _ {A\cup \mathcal{A}(D);agg}(D\Join^{\mathrm{dep}}T).
 \end{aligned}
 $$
+
+（译注：原文第 5 条规则的全外连接符号在左侧三角印有实心填充，字形上类似“依赖全外连接”，与第 4.1 节所述“相关全外连接语义未良好定义”存在张力；此处按全外连接下推规则记为 $\Join^{\mathrm{full}}$。）
 
 反复应用这些规则，直到依赖连接变为平凡连接并可替换为普通连接。该过程必然终止，因为每次变换都会把依赖连接向代数树更深处推动，而叶节点没有自由变量。
 
@@ -154,7 +158,7 @@ $$
 
 ![嵌套依赖连接的初始计划](assets/bottom-up-nested-initial-plan.png)
 
-其初始计划中，上层聚合依赖 $T_1.a$，下层聚合同时依赖 $T_2.b$ 和 $T_1.a$。算法先对下层依赖连接去嵌套，得到一个按 $T_2.b$ 分组并通过 $T_2.a=T_1.a$ 过滤的计划：
+去嵌套算法首先对下层依赖连接去嵌套，得到如下计划：
 
 ![先消除下层依赖连接后的计划](assets/bottom-up-after-inner-unnesting.png)
 
@@ -182,7 +186,7 @@ $$
 
 ### 3.1 识别非平凡依赖连接
 
-首先识别所有非平凡依赖连接，即右侧访问左侧所提供属性的依赖连接。最简单的方法是使用索引代数 [FMN23]，借此查询代数表达式的结构。若系统具备该能力，就考察每个列访问，计算访问该列的算子 $o_1$ 与提供该列的算子 $o_2$ 的最低公共祖先（LCA）。如果 LCA 不是 $o_1$，它必定是一个依赖连接 $o_3$；于是把 $o_1$ 标记为访问了 $o_3$ 的左侧。示例查询的标注见图 2。没有访问算子的依赖连接是平凡连接，可以直接改为普通连接。
+首先识别所有非平凡依赖连接，即右侧访问左侧所提供属性的依赖连接。最简单的方法是使用索引代数 [FMN23]，借此查询代数表达式的结构。若系统具备该能力，就考察每个列访问，计算访问该列的算子 $\circ^1$ 与提供该列的算子 $\circ^2$ 的最低公共祖先（LCA）。如果 LCA 不是 $\circ^1$，它必定是一个依赖连接 $\Join^{\mathrm{dep},3}$，于是我们在 $\Join^{\mathrm{dep},3}$ 上标注 $\circ^1$ 访问了 $\Join^{\mathrm{dep},3}$ 的左侧。上一节示例查询的标注见图 2。没有访问算子的依赖连接是平凡连接，可以直接转换为普通连接。
 
 ![示例查询中的访问算子标注](assets/figure-2-accessing-annotations.png)
 
@@ -211,14 +215,14 @@ $$
 
 **图 3：简单依赖连接消除。**
 
-对运行示例，算法从最上层依赖连接开始，先尝试图 3 所示的简单消除。它检查所有访问连接左侧的算子 `op`，判断从 `op` 到连接的路径是否只包含线性算子，即允许对输入分区的算子 [G.20]。借助索引代数可在 $O(\log n)$ 内检查；否则需要从 `op` 到连接做线性遍历。
+对运行示例，算法从 $\Join^{\mathrm{dep},1}$ 开始，先尝试简单依赖连接消除。这是 [NK15] 中简单去嵌套的推广，如图 3 所示：算法检查所有访问连接左侧的算子 `op`，判断从该算子到连接的路径是否只包含线性算子（即允许对输入分区的算子，见 [G.20]）。借助索引代数可在 $O(\log n)$ 内完成检查；否则需要从 `op` 到连接做线性遍历。
 
 如果路径满足条件，可以把 `op` 向上移动到连接处。若 `op` 是选择，只要语义允许，就把选择并入连接，消除该访问算子。若 `op` 是 map（有时也称投影），不能简单删除，但可以检查是否能把它移动到连接上方；若可以，就移动并从访问列表中删除。若访问列表最终为空，依赖连接即可转换为普通连接。这足以处理第 2.2 节的 `EXISTS` 查询，但运行示例中的依赖连接都不能如此消除。
 
 ```text
 1  struct UnnestingInfo:
 2     join      : join operator of the form L ⋈dep R
-3     outerRefs : A(L) ∩ F(R)
+3     outerRefs : 𝒜(L) ∩ ℱ(R)
 4     D         : domain computation, Π_outerRefs(L)
 5     parent    : parent Unnesting struct (if any)
 6  struct Unnesting:
@@ -244,7 +248,7 @@ $$
 
 **图 5：重写外部列引用的辅助函数。**
 
-有了这些基础结构，就可以描述真正的消除算法。算法按从根到叶的顺序为每个依赖连接调用，并且在去嵌套过程中再次遇到依赖连接时，可以传入父 `Unnesting` 结构。算法先尝试简单去嵌套；若成功就停止。否则，在嵌套情形下先对左侧去嵌套，然后创建新的 `Unnesting`，必要时与父状态合并，再对右侧去嵌套。
+有了这些基础结构，就可以描述真正的消除算法。算法按从根到叶的顺序为每个依赖连接调用，并且在去嵌套过程中再次遇到依赖连接时，可选地传入一个父 `Unnesting` 结构（见第 3.3 节）。算法先检查简单去嵌套是否足够；若是就停止，否则在嵌套依赖连接情形下先对左侧去嵌套，然后创建新的 `Unnesting` 结构，必要时与父去嵌套状态合并，再对右侧去嵌套。该步骤的伪代码见图 6。
 
 ```text
 1  fun dJoinElimination(join, parentUnnesting, parentAccessing):
@@ -289,19 +293,21 @@ $$
 
 **图 6：依赖连接消除的一般情形。**
 
-下面用一次完整运行说明算法。运行示例从最上层依赖连接开始，初始化 `outerRefs={T1.a}`、空的 `cclasses` 和 `repr`，随后对第一个 group by 的输入递归去嵌套：
+下面用一次完整的去嵌套运行来说明该算法。对运行示例，算法从 $\Join^{\mathrm{dep},1}$ 开始，并按如下方式初始化状态：
 
 ![完整去嵌套运行：初始状态](assets/unnesting-step-1.png)
 
-对 group by 去嵌套时，先递归处理输入，稍后再把外部列引用加入分组列。完成这一步后，group by 被压入栈中：
+我们将在第 3.3 节介绍 `unnest` 子例程的具体规则，但直观上，对 group by $\Gamma^4$ 去嵌套时会先递归去嵌套其输入，随后再把外部列引用加入分组列。执行这些步骤后得到如下状态：
 
 ![完整去嵌套运行：group by 入栈](assets/unnesting-step-2.png)
 
-接着遇到另一个不能简单消除的依赖连接。它的状态稍后会与外层连接合并；当前先对其左输入去嵌套，并由选择谓词得到等价类 $\lbrace{}T_1.a,T_2.a\rbrace{}$：
+接着遇到另一个依赖连接，简单消除对其不足以奏效。我们稍后会把去嵌套状态与外层依赖连接合并；现在先对其左输入去嵌套：
 
 ![完整去嵌套运行：进入嵌套依赖连接](assets/unnesting-step-3.png)
 
-处理选择时，把选择隐含的等价条件加入 `cclasses`，从访问列表中移除选择，并递归到输入：
+（译注：原文此图在尚未执行对 $\sigma^6$ 的 `unnest` 调用前即已将 `cclasses` 标为 $\lbrace{}\lbrace{}T_1.a, T_2.a\rbrace{}\rbrace{}$，而下文紧接着才说明在处理该选择算子时加入对应等价条件。）
+
+处理选择时，把选择隐含的等价条件加入 `cclasses` 数据结构，从访问列表（即 `unnest` 的第二个函数参数）中移除该选择，并递归到其输入：
 
 ![完整去嵌套运行：访问列表清空](assets/unnesting-step-4.png)
 
@@ -311,13 +317,11 @@ $$
 D:=\Pi _ {a:=T_1.a}(\sigma _ {f=123}(T_1))
 $$
 
-并用它替换 $T_1.a$；或者利用所有外部列引用已在 `cclasses` 中绑定的事实，直接以等价的 $T_2.a$ 替换 $T_1.a$。最佳选择取决于 $\sigma^2$ 的选择性。这里假设该选择具有选择性，因此引入连接；随后弹栈至内层依赖连接，并沿途重写列。
+并用它替换 $T_1.a$；或者利用所有外部列引用已在 `cclasses` 中绑定的事实，直接以等价的 $T_2.a$ 替换 $T_1.a$。最佳选择取决于 $\sigma^2$ 的选择性。这里先假设 $\sigma^2$ 具有选择性，因此引入连接；随后弹栈直到再次回到 $\Join^{\mathrm{dep},5}$，并沿途重写列。注意在此情形下，由于我们决定不以 $T_2.a$ 替换 $T_1.a$，该重写不会产生任何变化。下一次 `unnest` 调用针对 $\Gamma^8$：
 
-另一侧以同样方式处理：递归越过 group by 和选择，从访问列表移除相应选择，并把约束加入等价类。这里再次需要在增加连接和使用替换之间选择。为展示另一种情形，假定优化器选择替换，于是在 `repr` 中加入 $T_1.a\rightarrow T_3.a$ 与 $T_2.b\rightarrow T_3.b$，并沿回溯路径重写列：
+![完整去嵌套运行：回溯至内层依赖连接后准备处理另一侧](assets/unnesting-step-5.png)
 
-![完整去嵌套运行：处理另一侧](assets/unnesting-step-5.png)
-
-最终得到如下不含依赖连接的计划：
+另一侧以同样方式处理：先递归到 group by 下方，再递归到选择下方，从 `accessing` 列表中移除该 $\sigma^9$，并把其约束加入等价类。这里再次需要在增加连接和使用替换之间做出选择。为展示两种情形，现在假定优化器决定使用替换（尽管对该查询而言这不太可能）。于是在 `repr` 中加入 $T_1.a\rightarrow T_3.a$ 与 $T_2.b\rightarrow T_3.b$，并在回溯途中重写所有列。最终得到如下去嵌套计划：
 
 ![完整去嵌套运行：最终计划](assets/unnesting-step-6-final-plan.png)
 
@@ -357,7 +361,7 @@ group by 算子先对输入去嵌套，再把外部引用加入分组属性。�
 5     for c in info.outerRefs:
 6        add info.repr[c] to groupby.groups
 7     if static:
-8        replace groupby with info.D ⋈ groupy,
+8        replace groupby with info.D ⟕ groupy,
          joining on mapped info.outerRefs
 ```
 
@@ -460,7 +464,7 @@ SELECT x FROM REC;
 ```text
 1  fun unnest(iteration, info, accessing):
 2     // Mark iteration scans as accessing
-3     split accessing into accessingLeft and accessingRight for inputs of iteration
+3     split accessing into accessingLeft and accessingRight for input of iteration
 4     for s in iterationscans of iteration:
 5        add s to accessingRight
 
@@ -508,11 +512,11 @@ WHERE (
 
 ![含共享 CTE 子树的初始 DAG 计划](assets/cte-dag-before.png)
 
-本例可忽略最上层单连接需要检查重复的事实，因为聚合结果无重复。执行第 3.1 节算法时，访问外部列的选择算子被加入最上层连接的访问列表。但处理下方连接时，无法再把访问列表拆分为左右两侧，因为共享选择可由两条路径到达。算法还会尝试两次去嵌套共享部分，重复加入域扫描。
+（译注：原文此处的 SQL 示例以外层表 `S`、内层 CTE 表 `T` 及条件 `T.y < S.x` 书写，而对应的两幅代数 DAG 图中表名 `S` 与 `T` 互换为外层 $T^2$、内层 $S^7$ 及 $\sigma^6 _ {S.y\lt{}T.x}$；译文与配图均按原文保留。）
 
-更好的策略是把 DAG 切成一组树，使共享算子形成独立子树。在本例中，共享选择成为一棵新树的根，两个 CTE 读算子成为叶。收集访问算子时，检查它们是否位于同一棵树：若是，照常加入；否则，把所有共享读视为访问算子并重复该过程。另选一个共享读（例如 id 最小者），在去嵌套到达它时触发共享算子的去嵌套。
+本例中可以忽略 $\Join^{\mathrm{dep},1}$ 需要检查重复的事实，因为 $\Gamma^3$ 的结果无重复。执行第 3.1 节算法时， $\sigma^6$ 会被加入 $\Join^{\mathrm{dep},1}$ 的 `accessing` 列表。但对 $\Join^4$ 去嵌套时这会导致问题：由于 $\sigma^6$ 可经由左右两条路径到达，我们无法再把该 `accessing` 列表拆分为左右两侧。此外，算法还会尝试对共享部分去嵌套两次，这同样很糟糕，因为它会多次加入域扫描。
 
-最终计划如下：
+更好的策略是把 DAG 切成一组树，使共享算子形成各自的子树。在本例中， $\sigma^6$ 会成为一棵新树的根，而 $\rho^5$ 和 $\rho^8$ 会成为叶算子。收集访问算子时，先检查它们是否位于同一棵树中：若是，按前文所述加入；否则，改为把所有共享读视为访问算子并重复该过程。此外，还指定其中一个共享读（例如 id 最小者），在去嵌套到达该节点时触发共享算子的去嵌套。在本例中，这意味着 $\mathrm{accessing}(\Join^{\mathrm{dep},1}) = \lbrace{}\rho^5, \rho^8\rbrace{}$，并由 $\rho^5$ 将去嵌套遍历转发给 $\sigma^6$。最终得到的代数表达式如下所示：
 
 ![对共享 CTE 子树去嵌套后的 DAG 计划](assets/cte-dag-after.png)
 
