@@ -4,8 +4,8 @@
 
 ## 总览
 
-- 论文记录：213
-- 已审阅译文：207
+- 论文记录：215
+- 已审阅译文：209
 - 译文草稿：0
 - 仅有原文：0
 - 已跳过：6
@@ -18,7 +18,7 @@
 | 基础与综述 (`foundations`) | 3 |
 | 算法与实现基础 (`implementation-foundations`) | 9 |
 | 系统架构 (`system-architecture`) | 29 |
-| 查询处理 (`query-processing`) | 79 |
+| 查询处理 (`query-processing`) | 81 |
 | 存储 (`storage`) | 27 |
 | 事务与并发控制 (`transactions`) | 12 |
 | 分布式数据库 (`distributed-databases`) | 11 |
@@ -86,7 +86,7 @@
 | [What Serverless Computing Is and Should Become: The Next Phase of Cloud Computing](papers/system-architecture/what-serverless-computing-is-and-should-become/translation.md) | 云原生 | 2021 | 4.0 | translated | [原文](papers/system-architecture/what-serverless-computing-is-and-should-become/source.pdf) | [官方链接](<https://dl.acm.org/doi/pdf/10.1145/3406011>) |
 | [Why We Created Yet Another Memory Framework: Understanding MGA’s Role in Next-Gen Database Systems](papers/system-architecture/managed-global-area-memory-framework-oracle/translation.md) | 数据库系统设计、查询执行 | 2026 | 3.0 | translated | [原文](papers/system-architecture/managed-global-area-memory-framework-oracle/source.pdf) | [官方链接](<https://www.vldb.org/pvldb/vol19/p4413-sitpal.pdf>) |
 
-### 查询处理 (`query-processing`，79 篇)
+### 查询处理 (`query-processing`，81 篇)
 
 | 论文 | 主题 | 年份 | 评分 | 阅读状态 | 原文 | 官方链接 |
 | --- | --- | ---: | ---: | --- | --- | --- |
@@ -126,6 +126,7 @@
 | [How Good Are Query Optimizers, Really?](papers/query-processing/how-good-are-query-optimizers-really/translation.md) | 查询优化 | 2015 | 4.5 | translated | [原文](papers/query-processing/how-good-are-query-optimizers-really/source.pdf) | [官方链接](<http://www.vldb.org/pvldb/vol9/p204-leis.pdf>) |
 | [HyperLogLog in Practice: Algorithmic Engineering of a State of The Art Cardinality Estimation Algorithm](papers/query-processing/hyperloglog-in-practice/translation.md) | 查询执行、基数估计 | 2013 | 4.5 | translated | [原文](papers/query-processing/hyperloglog-in-practice/source.pdf) | [官方链接](<https://research.google.com/pubs/archive/40671.pdf>) |
 | [Impala: A Modern, Open-Source SQL Engine for Hadoop](papers/query-processing/impala-a-modern-open-source-sql-engine-for-hadoop/translation.md) | 查询执行 | 2015 | 4.0 | translated | [原文](papers/query-processing/impala-a-modern-open-source-sql-engine-for-hadoop/source.pdf) | [官方链接](<http://cidrdb.org/cidr2015/Papers/CIDR15_Paper28.pdf>) |
+| [Improved Histograms for Selectivity Estimation of Range Predicates](papers/query-processing/improved-histograms-range-predicates/translation.md) | 基数估计 | 1996 | 4.5 | translated | [原文](papers/query-processing/improved-histograms-range-predicates/source.pdf) | [官方链接](<https://diaswww.epfl.ch/courses/adms07/papers/p294-poosala.pdf>) |
 | [Improving Hash Join Performance through Prefetching](papers/query-processing/improving-hash-join-performance-prefetching/translation.md) | 查询执行 | 2007 | 4.0 | translated | [原文](papers/query-processing/improving-hash-join-performance-prefetching/source.pdf) | [官方链接](<https://www.shimin-chen.com/papers/hashjoin_tods_preliminary.pdf>) |
 | [Improving Unnesting of Complex Queries](papers/query-processing/improving-unnesting-of-complex-queries/translation.md) | 查询优化 | 2025 | 3.5 | translated | [原文](papers/query-processing/improving-unnesting-of-complex-queries/source.pdf) | [官方链接](<https://portal.fis.tum.de/en/publications/improving-unnesting-of-complex-queries/>) |
 | [Including Bloom Filters in Bottom-up Optimization](papers/query-processing/including-bloom-filters-bottom-up-optimization/translation.md) | 查询优化、基数估计 | 2025 | 3.0 | translated | [原文](papers/query-processing/including-bloom-filters-bottom-up-optimization/source.pdf) | [官方链接](<https://arxiv.org/pdf/2505.02994>) |
@@ -156,6 +157,7 @@
 | [Robust External Hash Aggregation in the Solid State Age](papers/query-processing/robust-external-hash-aggregation-solid-state-age/translation.md) | 查询执行、分析型数据库 | 2024 | 3.5 | translated | [原文](papers/query-processing/robust-external-hash-aggregation-solid-state-age/source.pdf) | [官方链接](<https://duckdb.org/pdf/ICDE2024-kuiper-boncz-muehleisen-out-of-core.pdf>) |
 | [Runtime Code Generation in Cloudera Impala](papers/query-processing/runtime-code-generation-cloudera-impala/translation.md) | 查询编译 | 2014 | 3.5 | translated | [原文](papers/query-processing/runtime-code-generation-cloudera-impala/source.pdf) | [官方链接](<http://sites.computer.org/debull/A14mar/p31.pdf>) |
 | [SAHA: A String Adaptive Hash Table for Analytical Databases](papers/query-processing/saha-string-adaptive-hash-table-analytical-databases/translation.md) | 向量化执行 | 2020 | 3.0 | translated | [原文](papers/query-processing/saha-string-adaptive-hash-table-analytical-databases/source.pdf) | [官方链接](<https://www.mdpi.com/2076-3417/10/6/1915>) |
+| [Selectivity Estimation Without the Attribute Value Independence Assumption](papers/query-processing/selectivity-estimation-without-attribute-value-independence/translation.md) | 基数估计 | 1997 | 4.0 | translated | [原文](papers/query-processing/selectivity-estimation-without-attribute-value-independence/source.pdf) | [官方链接](<https://www.vldb.org/conf/1997/P486.PDF>) |
 | [Spark SQL: Relational Data Processing in Spark](papers/query-processing/spark-sql-relational-data-processing-in-spark/translation.md) | 查询执行 | 2015 | 5.0 | translated | [原文](papers/query-processing/spark-sql-relational-data-processing-in-spark/source.pdf) | [官方链接](<https://cs.stanford.edu/~matei/papers/2015/sigmod_spark_sql.pdf>) |
 | [Statistics on Views](papers/query-processing/statistics-on-views/translation.md) | 查询优化、基数估计 | 2003 | 3.5 | translated | [原文](papers/query-processing/statistics-on-views/source.pdf) | [官方链接](<https://www.vldb.org/conf/2003/papers/S28P03.pdf>) |
 | [The Cascades Framework for Query Optimization](papers/query-processing/cascades-framework-query-optimization/translation.md) | 查询优化 | 1995 | 5.0 | translated | [原文](papers/query-processing/cascades-framework-query-optimization/source.pdf) | [官方链接](<https://www.sigmod.org/publications/dblp/db/journals/debu/Graefe95a.html>) |
@@ -307,5 +309,5 @@
 
 | 字段 | 已确认 | 待补证据 |
 | --- | ---: | ---: |
-| 作者 | 213 | 0 |
-| 发表年份 | 213 | 0 |
+| 作者 | 215 | 0 |
+| 发表年份 | 215 | 0 |
