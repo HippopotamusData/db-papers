@@ -1,0 +1,12 @@
+title: Improved Histograms for Selectivity Estimation of Range Predicates
+title_zh: 用于范围谓词选择性估计的改进直方图
+authors:
+  - Viswanath Poosala
+  - Yannis E. Ioannidis
+  - Peter J. Haas
+  - Eugene J. Shekita
+year: 1996
+source_url: https://diaswww.epfl.ch/courses/adms07/papers/p294-poosala.pdf
+topics:
+  - cardinality-estimation
+reading_status: source_only

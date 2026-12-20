@@ -1,0 +1,10 @@
+title: Selectivity Estimation Without the Attribute Value Independence Assumption
+title_zh: 不依赖属性值独立性假设的选择性估计
+authors:
+  - Viswanath Poosala
+  - Yannis E. Ioannidis
+year: 1997
+source_url: https://www.vldb.org/conf/1997/P486.PDF
+topics:
+  - cardinality-estimation
+reading_status: source_only
