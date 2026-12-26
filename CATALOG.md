@@ -4,8 +4,8 @@
 
 ## 总览
 
-- 论文记录：215
-- 已审阅译文：209
+- 论文记录：217
+- 已审阅译文：211
 - 译文草稿：0
 - 仅有原文：0
 - 已跳过：6
@@ -19,7 +19,7 @@
 | 算法与实现基础 (`implementation-foundations`) | 9 |
 | 系统架构 (`system-architecture`) | 29 |
 | 查询处理 (`query-processing`) | 81 |
-| 存储 (`storage`) | 27 |
+| 存储 (`storage`) | 29 |
 | 事务与并发控制 (`transactions`) | 12 |
 | 分布式数据库 (`distributed-databases`) | 11 |
 | 数据集成 (`data-integration`) | 2 |
@@ -172,13 +172,14 @@
 | [Volcano—An Extensible and Parallel Query Evaluation System](papers/query-processing/volcano-extensible-parallel-query-evaluation-system/translation.md) | 查询执行 | 1994 | 5.0 | translated | [原文](papers/query-processing/volcano-extensible-parallel-query-evaluation-system/source.pdf) | [官方链接](<https://doi.org/10.1109/69.273032>) |
 | [WinMagic: Subquery Elimination Using Window Aggregation](papers/query-processing/winmagic-subquery-elimination-window-aggregation/translation.md) | 查询优化 | 2003 | 3.0 | translated | [原文](papers/query-processing/winmagic-subquery-elimination-window-aggregation/source.pdf) | [官方链接](<https://doi.org/10.1145/872757.872840>) |
 
-### 存储 (`storage`，27 篇)
+### 存储 (`storage`，29 篇)
 
 | 论文 | 主题 | 年份 | 评分 | 阅读状态 | 原文 | 官方链接 |
 | --- | --- | ---: | ---: | --- | --- | --- |
 | [An Evaluation of Buffer Management Strategies for Relational Database Systems](papers/storage/evaluation-buffer-management-strategies-relational-database-systems/translation.md) | 查询执行、存储引擎 | 1985 | 4.0 | translated | [原文](papers/storage/evaluation-buffer-management-strategies-relational-database-systems/source.pdf) | [官方链接](<https://courses.cs.duke.edu/spring03/cps216/papers/chou-dewitt-1985.pdf>) |
 | [Automated Clustering Recommendation With Database Zone Maps](papers/storage/automated-clustering-zone-maps-oracle/translation.md) | 存储引擎、索引 | 2024 | 3.0 | translated | [原文](papers/storage/automated-clustering-zone-maps-oracle/source.pdf) | [官方链接](<https://doi.org/10.1145/3626246.3653397>) |
 | [Bridging the Archipelago between Row-Stores and Column-Stores for Hybrid Workloads](papers/storage/tile-row-store/translation.md) | 存储引擎 | 2016 | 3.5 | translated | [原文](papers/storage/tile-row-store/source.pdf) | [官方链接](<https://doi.org/10.1145/2882903.2915231>) |
+| [BtrBlocks: Efficient Columnar Compression for Data Lakes](papers/storage/btrblocks-efficient-columnar-compression-for-data-lakes/translation.md) | 云原生、存储引擎、分析型数据库 | 2023 | 4.0 | translated | [原文](papers/storage/btrblocks-efficient-columnar-compression-for-data-lakes/source.pdf) | [官方链接](<https://www.cs.cit.tum.de/fileadmin/w00cfj/dis/papers/btrblocks.pdf>) |
 | [C-Store: A Column-oriented DBMS](papers/storage/c-store-column-oriented-dbms/translation.md) | 存储引擎、分析型数据库 | 2005 | 4.5 | translated | [原文](papers/storage/c-store-column-oriented-dbms/source.pdf) | [官方链接](<https://www.cs.umd.edu/~abadi/papers/vldb.pdf>) |
 | [Ceph: A Scalable, High-Performance Distributed File System](papers/storage/ceph-a-scalable-high-performance-distributed-file-system/translation.md) | 分布式存储、文件系统 | 2006 | 5.0 | translated | [原文](papers/storage/ceph-a-scalable-high-performance-distributed-file-system/source.pdf) | [官方链接](<https://www.usenix.org/legacy/events/osdi06/tech/full_papers/weil/weil.pdf>) |
 | [CFS: A Distributed File System for Large Scale Container Platforms](papers/storage/cfs-a-distributed-file-system-for-large-scale-container-platforms/translation.md) | 分布式存储、文件系统 | 2019 | 2.5 | translated | [原文](papers/storage/cfs-a-distributed-file-system-for-large-scale-container-platforms/source.pdf) | [官方链接](<https://arxiv.org/pdf/1911.03001.pdf>) |
@@ -195,6 +196,7 @@
 | [The Bw-Tree: A B-tree for New Hardware Platforms](papers/storage/bw-tree-new-hardware-platforms/translation.md) | 存储引擎、索引 | 2013 | 4.5 | translated | [原文](papers/storage/bw-tree-new-hardware-platforms/source.pdf) | [官方链接](<https://www.microsoft.com/en-us/research/publication/the-bw-tree-a-b-tree-for-new-hardware/>) |
 | [The Case for Learned Index Structures](papers/storage/case-for-learned-index-structures/translation.md) | 索引、AI 优化数据库 | 2018 | 4.0 | translated | [原文](papers/storage/case-for-learned-index-structures/source.pdf) | [官方链接](<https://research.google/pubs/the-case-for-learned-index-structures/>) |
 | [The Design and Implementation of Modern Column-Oriented Database Systems](papers/storage/design-implementation-modern-column-oriented-database-systems/source.pdf) | 存储引擎 | 2012 | 4.0 | skipped | [原文](papers/storage/design-implementation-modern-column-oriented-database-systems/source.pdf) | [官方链接](<https://stratos.seas.harvard.edu/files/stratos/files/columnstoresfntdbs.pdf>) |
+| [The FastLanes Compression Layout: Decoding >100 Billion Integers per Second with Scalar Code](papers/storage/the-fastlanes-compression-layout/translation.md) | 向量化执行、存储引擎、分析型数据库 | 2023 | 4.0 | translated | [原文](papers/storage/the-fastlanes-compression-layout/source.pdf) | [官方链接](<https://www.vldb.org/pvldb/vol16/p2132-afroozeh.pdf>) |
 | [The Five-Minute Rule Ten Years Later, and Other Computer Storage Rules of Thumb](papers/storage/five-minute-rule-ten-years-later/translation.md) | 存储引擎 | 1997 | 4.0 | translated | [原文](papers/storage/five-minute-rule-ten-years-later/source.pdf) | [官方链接](<https://sigmodrecord.org/1997/12/15/the-five-minute-rule-ten-years-later-and-other-computer-storage-rules-of-thumb/>) |
 | [The Google File System](papers/storage/google-file-system/translation.md) | 分布式存储、文件系统 | 2003 | 5.0 | translated | [原文](papers/storage/google-file-system/source.pdf) | [官方链接](<https://research.google/pubs/the-google-file-system/>) |
 | [The Log-Structured Merge-Tree (LSM-Tree)](papers/storage/log-structured-merge-tree/translation.md) | 存储引擎、索引 | 1996 | 5.0 | translated | [原文](papers/storage/log-structured-merge-tree/source.pdf) | [官方链接](<https://doi.org/10.1007/s002360050048>) |
@@ -309,5 +311,5 @@
 
 | 字段 | 已确认 | 待补证据 |
 | --- | ---: | ---: |
-| 作者 | 215 | 0 |
-| 发表年份 | 215 | 0 |
+| 作者 | 217 | 0 |
+| 发表年份 | 217 | 0 |
